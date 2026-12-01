@@ -76,28 +76,38 @@ return [
     ],
 
     /*
-     * Covers for posts published through the API: real photos of the car, 16:9, in
+     * Covers for posts published through the API: real photos of the cars, 16:9, in
      * resources/blog-covers/<key>.webp (built by scripts/images.mjs, which lists the same keys).
      * A new post gets the picture unused longest whose view differs from the newest post's,
-     * so the blog and the home page never show the same angle twice in a row.
+     * so the blog and the home page never show the same angle twice in a row. `car` is the
+     * car's slug: a post about one car (the publish call's `car`) gets one of its pictures.
      */
     'cover_pool' => [
-        'front-three-quarter-day' => ['view' => 'front', 'alt' => 'The silver Charger Widebody from the front right in daylight, black hood and red calipers'],
-        'front-dusk-blue' => ['view' => 'front', 'alt' => 'The silver Charger Widebody head-on at dusk, headlights on'],
-        'rear-seats' => ['view' => 'interior', 'alt' => 'The red leather rear seats of the Charger through the open rear door'],
-        'rear-sunset' => ['view' => 'rear', 'alt' => 'The Charger Widebody from the rear at sunset, tail lights on'],
-        'side-driveway' => ['view' => 'side', 'alt' => 'The silver Charger Widebody from the front left in a driveway'],
-        'interior-seats' => ['view' => 'interior', 'alt' => "Red leather front seats and the steering wheel through the open driver's door"],
-        'rear-tail-sunset' => ['view' => 'rear', 'alt' => 'The lit full-width tail light of the silver Charger Widebody at sunset'],
-        'front-three-quarter-dusk' => ['view' => 'front', 'alt' => 'The silver Charger Widebody at dusk with its headlights on, lamps lit behind it'],
-        'front-dusk-lamps' => ['view' => 'front', 'alt' => 'The Charger Widebody head-on on a rooftop at dusk, headlights on, lamps behind it'],
-        'front-dusk-low' => ['view' => 'front', 'alt' => 'A low front view of the silver Charger Widebody at dusk, headlights on'],
-        'front-headlight-flare' => ['view' => 'front', 'alt' => 'The Charger Widebody at dusk, its headlights flaring toward the camera'],
-        'front-dusk-wide' => ['view' => 'front', 'alt' => 'The silver Charger Widebody on an empty rooftop car park at dusk'],
-        'hood-headlight' => ['view' => 'detail', 'alt' => 'Close-up of the satin black hood, smoked headlight and grille of the Charger Widebody'],
-        'wheel-caliper' => ['view' => 'detail', 'alt' => 'Close-up of a satin black wheel and red brake caliper under the widebody flare'],
-        'rear-sunset-wide' => ['view' => 'rear', 'alt' => 'The silver Charger Widebody from the rear at sunset, the sky orange behind it'],
-        'side-wheels' => ['view' => 'side', 'alt' => 'The silver Charger Widebody from the front left, black wheels and red calipers'],
+        'front-three-quarter-day' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The silver Charger Widebody from the front right in daylight, black hood and red calipers'],
+        'front-dusk-blue' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The silver Charger Widebody head-on at dusk, headlights on'],
+        'rear-seats' => ['car' => 'dodge-charger-widebody', 'view' => 'interior', 'alt' => 'The red leather rear seats of the Charger through the open rear door'],
+        'rear-sunset' => ['car' => 'dodge-charger-widebody', 'view' => 'rear', 'alt' => 'The Charger Widebody from the rear at sunset, tail lights on'],
+        'side-driveway' => ['car' => 'dodge-charger-widebody', 'view' => 'side', 'alt' => 'The silver Charger Widebody from the front left in a driveway'],
+        'interior-seats' => ['car' => 'dodge-charger-widebody', 'view' => 'interior', 'alt' => "Red leather front seats and the steering wheel through the open driver's door"],
+        'rear-tail-sunset' => ['car' => 'dodge-charger-widebody', 'view' => 'rear', 'alt' => 'The lit full-width tail light of the silver Charger Widebody at sunset'],
+        'front-three-quarter-dusk' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The silver Charger Widebody at dusk with its headlights on, lamps lit behind it'],
+        'front-dusk-lamps' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The Charger Widebody head-on on a rooftop at dusk, headlights on, lamps behind it'],
+        'front-dusk-low' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'A low front view of the silver Charger Widebody at dusk, headlights on'],
+        'front-headlight-flare' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The Charger Widebody at dusk, its headlights flaring toward the camera'],
+        'front-dusk-wide' => ['car' => 'dodge-charger-widebody', 'view' => 'front', 'alt' => 'The silver Charger Widebody on an empty rooftop car park at dusk'],
+        'hood-headlight' => ['car' => 'dodge-charger-widebody', 'view' => 'detail', 'alt' => 'Close-up of the satin black hood, smoked headlight and grille of the Charger Widebody'],
+        'wheel-caliper' => ['car' => 'dodge-charger-widebody', 'view' => 'detail', 'alt' => 'Close-up of a satin black wheel and red brake caliper under the widebody flare'],
+        'rear-sunset-wide' => ['car' => 'dodge-charger-widebody', 'view' => 'rear', 'alt' => 'The silver Charger Widebody from the rear at sunset, the sky orange behind it'],
+        'side-wheels' => ['car' => 'dodge-charger-widebody', 'view' => 'side', 'alt' => 'The silver Charger Widebody from the front left, black wheels and red calipers'],
+        // The BMW 330i xDrive (2026-12-01): its listing photos, plate frames blurred, 1024 px wide.
+        'bmw-front-left' => ['car' => 'bmw-330i', 'view' => 'front', 'alt' => 'The black BMW 330i xDrive from the front left, LED headlights on'],
+        'bmw-side' => ['car' => 'bmw-330i', 'view' => 'side', 'alt' => 'Side profile of the black BMW 330i xDrive with Jet Black M wheels and red calipers'],
+        'bmw-rear-three-quarter' => ['car' => 'bmw-330i', 'view' => 'rear', 'alt' => 'The BMW 330i xDrive from the rear three-quarter, tail lights on'],
+        'bmw-rear' => ['car' => 'bmw-330i', 'view' => 'rear', 'alt' => 'The BMW 330i xDrive from behind, with its two exhaust tips'],
+        'bmw-dashboard' => ['car' => 'bmw-330i', 'view' => 'interior', 'alt' => 'Dashboard of the BMW 330i: M steering wheel, curved display, Tacora Red seats'],
+        'bmw-front-seats' => ['car' => 'bmw-330i', 'view' => 'interior', 'alt' => "Tacora Red front sport seats of the BMW 330i through the open driver's door"],
+        'bmw-wheel' => ['car' => 'bmw-330i', 'view' => 'detail', 'alt' => 'A 19-inch Jet Black M wheel and red M Sport brake caliper of the BMW 330i'],
+        'bmw-headlight' => ['car' => 'bmw-330i', 'view' => 'detail', 'alt' => 'Full LED headlight of the black BMW 330i xDrive'],
     ],
 
 ];

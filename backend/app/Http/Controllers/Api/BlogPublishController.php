@@ -40,6 +40,9 @@ class BlogPublishController extends Controller
             'meta_title' => ['required', 'string', 'max:'.$limits['meta_title']],
             'meta_description' => ['required', 'string', 'max:'.$limits['meta_description']],
             'cover' => ['nullable', Rule::in(BlogCoverPool::keys())],
+            // The car the post is about (its slug), so the cover shows that car (2026-12-01).
+            // Left out for a post about the fleet or renting in general: any car's picture.
+            'car' => ['nullable', 'string', Rule::in(BlogCoverPool::cars())],
         ]);
 
         foreach (config('blog.publish.banned_words') as $word) {
@@ -64,7 +67,7 @@ class BlogPublishController extends Controller
             ], 429);
         }
 
-        $coverKey = $data['cover'] ?? BlogCoverPool::pick();
+        $coverKey = $data['cover'] ?? BlogCoverPool::pick($data['car'] ?? null);
         $cover = BlogImages::store(BlogCoverPool::path($coverKey), BlogImages::COVERS);
 
         try {
@@ -92,6 +95,7 @@ class BlogPublishController extends Controller
             'slug' => $post->slug,
             'url' => $post->url(),
             'cover' => $coverKey,
+            'coverCar' => BlogCoverPool::car($coverKey),
             'readingTime' => $post->reading_time,
             'publishedAt' => $post->published_at->toIso8601String(),
         ], 201);
