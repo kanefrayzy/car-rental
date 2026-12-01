@@ -209,6 +209,60 @@ const gallery = {
   "charger-headlights": ["frontThreeQuarterDusk", { left: 0, top: 478, width: 960, height: 600 }],
 };
 
+// The 2024 BMW 330i xDrive (2026-12-01): the dealer's listing photos, which the owner says are
+// his to use (design/car/bmw-330i/manifest.json lists each source URL). They are 1024x768, the
+// largest the dealer serves: cropped only, never enlarged, no colour change (they are already
+// edited). Left out: the dealer's composite in front of the showroom (1), the odometer (2, 3),
+// switch and screen close-ups, the glove box (29) and the VIN label (33).
+// [original number, top of the 16:10 crop (1024x640), the dealer's plate frame to blur];
+// the viewer shows the whole photo. The plate frames say "Competition BMW of Smithtown"
+// (user, 2026-12-01: blur them on every photo on the site; the originals stay as they are).
+// Regions are in pixels of the 1024x768 original, a little larger than the frame.
+const bmwDir = join(srcDir, "bmw-330i", "originals");
+const bmwGallery = {
+  "bmw-330i-front-left": [7, 64, { left: 212, top: 449, width: 104, height: 69 }],
+  "bmw-330i-side": [11, 80],
+  "bmw-330i-rear-three-quarter": [10, 64, { left: 179, top: 329, width: 87, height: 67 }],
+  "bmw-330i-dashboard": [5, 40],
+  "bmw-330i-front-seats": [4, 64],
+  "bmw-330i-rear-seats": [31, 64],
+  "bmw-330i-front": [6, 24, { left: 438, top: 525, width: 167, height: 91 }],
+  "bmw-330i-rear": [9, 40, { left: 431, top: 320, width: 199, height: 110 }],
+  "bmw-330i-wheel": [12, 64],
+  "bmw-330i-headlight": [15, 64],
+  "bmw-330i-moonroof": [30, 40],
+  "bmw-330i-trunk": [14, 64],
+};
+
+/** A BMW original with its plate frame blurred under a soft-edged mask (no seam), lossless. */
+async function bmwPrepared(file, plate) {
+  if (!plate) return sharp(file).png().toBuffer();
+  const { width, height } = await sharp(file).metadata();
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><filter id="f"><feGaussianBlur stdDeviation="4"/></filter><rect x="${plate.left}" y="${plate.top}" width="${plate.width}" height="${plate.height}" rx="6" fill="#fff" filter="url(#f)"/></svg>`,
+  );
+  // Strong enough that no letter of the dealer's name can be read.
+  const patch = await sharp(file).blur(16).ensureAlpha().composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+  return sharp(file).composite([{ input: patch }]).png().toBuffer();
+}
+
+const bmwJobs = Object.entries(bmwGallery).flatMap(([slug, [number, top, plate]]) => {
+  const file = join(bmwDir, `${number}.jpg`);
+  return [
+    {
+      out: `gallery/${slug}.webp`,
+      needs: [file],
+      build: async (out) =>
+        sharp(await bmwPrepared(file, plate)).extract({ left: 0, top, width: 1024, height: 640 }).webp({ quality: 82 }).toFile(out),
+    },
+    {
+      out: `gallery/full/${slug}.webp`,
+      needs: [file],
+      build: async (out) => sharp(await bmwPrepared(file, plate)).webp({ quality: 82 }).toFile(out),
+    },
+  ];
+});
+
 // Generated scenes that stay (user, 2026-10-27: no real photo beats the hero): the hero and
 // the CTA banner. Nano Banana Pro generations (see scripts/generations.log), used as they are:
 // only cropped here. The hero edit (v7 to v9) removed the Hellcat fender badge, which the real
@@ -291,6 +345,7 @@ const crops = [
     { out: `gallery/${slug}.webp`, needs: [source(name)], build: cropOf(name, region) },
     { out: `gallery/full/${slug}.webp`, needs: [source(name)], build: cropOf(name, full) },
   ]),
+  ...bmwJobs,
   // Blog covers (16:9, the blog's frame), uploaded through the admin panel, which makes its own
   // copies: not site images, so they are written next to the sources, not into public/.
   ...Object.entries({

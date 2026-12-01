@@ -7,6 +7,7 @@ use App\Filament\Resources\BlockedPeriods\BlockedPeriodResource;
 use App\Filament\Resources\Bookings\BookingResource;
 use App\Models\BlockedPeriod;
 use App\Models\Booking;
+use App\Models\Car;
 use App\Support\RentalTime;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -15,7 +16,10 @@ use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Livewire\Attributes\Url;
 
-/** A month view of bookings and closed dates, so the owner sees at a glance when the car is out. */
+/**
+ * A month view of bookings and closed dates, so the owner sees at a glance when a car is out.
+ * All cars by default, each bar named with its car; or one car (2026-12-01).
+ */
 class Calendar extends Page
 {
     protected string $view = 'filament.pages.calendar';
@@ -27,6 +31,10 @@ class Calendar extends Page
     /** The month shown, as YYYY-MM. Kept in the address so a reload stays on it. */
     #[Url]
     public string $month = '';
+
+    /** One car's slug, or empty for the whole fleet. Kept in the address too. */
+    #[Url]
+    public string $car = '';
 
     public function mount(): void
     {
@@ -93,6 +101,7 @@ class Calendar extends Page
         ));
 
         return [
+            'cars' => Car::fleetOrder()->pluck('name', 'slug')->all(),
             'title' => $first->format('F Y'),
             'weekdays' => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
             'weeks' => $weeks,
@@ -108,7 +117,14 @@ class Calendar extends Page
      */
     private function events(CarbonImmutable $from, CarbonImmutable $to): array
     {
+        $fleet = Car::fleetOrder()->get(['id', 'slug', 'name']);
+        $only = $fleet->firstWhere('slug', $this->car);
+        // With more than one car and none chosen, each bar starts with its car.
+        $named = ! $only && $fleet->count() > 1;
+        $carName = fn (int $carId): string => $named ? ($fleet->firstWhere('id', $carId)?->name ?? 'Car').': ' : '';
+
         $bookings = Booking::query()
+            ->when($only, fn ($query) => $query->where('car_id', $only->id))
             ->where('status', '!=', BookingStatus::Cancelled)
             ->overlapping($from, $to)
             ->get()
@@ -120,7 +136,7 @@ class Calendar extends Page
                     $booking->holdExpired() => 'expired',
                     default => 'request',
                 },
-                'label' => $booking->name,
+                'label' => $carName($booking->car_id).$booking->name,
                 'detail' => ($booking->holdExpired() ? 'Request, dates no longer held' : $booking->status->getLabel())
                     .', out '.RentalTime::label($booking->pickup_time).', back '.RentalTime::label($booking->return_time),
                 'url' => BookingResource::getUrl('view', ['record' => $booking]),
@@ -129,12 +145,13 @@ class Calendar extends Page
             ]);
 
         $closed = BlockedPeriod::query()
+            ->when($only, fn ($query) => $query->where('car_id', $only->id))
             ->whereDate('starts_on', '<=', $to->toDateString())
             ->whereDate('ends_on', '>=', $from->toDateString())
             ->get()
             ->map(fn (BlockedPeriod $period) => [
                 'kind' => 'closed',
-                'label' => $period->note ?: 'Closed',
+                'label' => $carName($period->car_id).($period->note ?: 'Closed'),
                 'detail' => 'Closed dates',
                 'url' => BlockedPeriodResource::getUrl('edit', ['record' => $period]),
                 'start' => $period->starts_on,

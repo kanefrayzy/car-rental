@@ -26,7 +26,7 @@ Then point the site at it: put `NEXT_PUBLIC_API_URL=http://localhost:8000/api` i
 
 Queued jobs (the review request below) need a worker: `php artisan queue:work`. Without one they wait in the `jobs` table. In Docker the `queue` container runs it.
 
-Tests: `composer test` (221 tests; they use an in-memory database and fake storage, mail and Stripe).
+Tests: `composer test` (245 tests; they use an in-memory database and fake storage, mail and Stripe).
 
 ## Endpoints
 
@@ -34,7 +34,7 @@ All under `/api`. Requests and responses use camelCase. Errors are JSON: `{"mess
 
 | Method | Path | What it does |
 |---|---|---|
-| `GET` | `/cars` | Active cars, in the shape of `frontend/config/cars.ts`. |
+| `GET` | `/cars` | Active cars in the admin panel's order, in the shape of `frontend/config/cars.ts`: names, page address, photos (full addresses for uploads), specs, details, highlights, price, deposit, miles, fees, age, insurance. |
 | `POST` | `/availability` | Is the car free for the dates, and what it costs. |
 | `POST` | `/bookings` | Create a booking request (JSON). |
 | `POST` | `/contact` | The website's contact form (/contact and the home page): `firstName`, `lastName`, `email`, `phone`, `occasion` (a key of `rental.contact_topics`), optional `preferredDates` (text), `message` (10 to 2,000 characters), honeypot `company` (must be empty; if not, the answer is the same but nothing is sent). Emailed to `RENTAL_CONTACT_EMAIL` (info@buenoexoticsny.com) with Reply-To the sender. 5 sent messages per IP per hour (429 after). |
@@ -52,7 +52,7 @@ All under `/api`. Requests and responses use camelCase. Errors are JSON: `{"mess
 { "carSlug": "dodge-charger-widebody", "pickupDate": "2026-10-20", "pickupTime": "10:00", "returnDate": "2026-10-23", "returnTime": "10:00" }
 ```
 ```json
-{ "available": true, "days": 3, "pricePerDay": 499, "totalUsd": 1497 }
+{ "available": true, "days": 3, "pricePerDay": 499, "totalUsd": 1497, "taxRate": 8.625, "taxUsd": 129.12, "totalWithTaxUsd": 1626.12, "depositUsd": 500, "milesPerDay": 110, "extraMileUsd": 3 }
 ```
 
 `POST /bookings` takes the same five fields plus `name`, `phone`, `email` and `acceptTerms: true` (the Rental Terms checkbox). The documents come afterwards, on the customer's booking page (the website's `/booking`), which posts `license` and `insurance` to the upload route; when both are on file the owner gets an email. It answers `201` with the signed link to that page, which the site opens at once:
@@ -72,7 +72,8 @@ or `409` if the dates were taken in the meantime.
 
 Numbers live in `config/rental.php` and are set through `.env`.
 
-- **Price.** Always taken from the `cars` table. Anything about price in a request is ignored. The price and total are copied onto the booking, so later price changes do not alter existing bookings.
+- **Price and terms.** Always taken from the car in the `cars` table: price, deposit, miles a day, extra mile fee, late fee (each car its own since 2026-12-01). Anything about price in a request is ignored. They are copied onto the booking, so later changes do not alter existing bookings.
+- **Cars.** Each car has its own dates: bookings and closed dates block only their own car (`car_id`).
 - **Dates.** "Today" is the business's day (`RENTAL_TIMEZONE`, default New York), not the server's. Rentals are 1 to 30 days and start at most a year ahead.
 - **Times.** Pick-up and return are half-hour slots from 7:00 AM to 11:00 PM (`rental.hours`), New York time, sent as "HH:MM". Pick-up must be later than now; return must be after pick-up (the same day is fine). Days are charged per started 24 hours from the pick-up time, on the wall clock (`AppSupportRentalTime::billedDays`): 10:00 to 10:00 three days later is 3 days, to 10:30 is 4.
 - **Overlap.** Both end days count as taken: a car returned on the 14th cannot go out again on the 14th.
@@ -127,7 +128,7 @@ Payments are recorded only from Stripe (the webhook, or the API reading Stripe),
 
 ### The deposit as a hold (since 2026-11-10)
 
-`DEPOSIT_MODE=hold` (the default; `charge` is the old way) and `DEPOSIT_AMOUNT=500` (the default for the admin Settings page, where the owner sets it). A booking keeps the mode and amount it was made with, so bookings from before keep their charged deposit and its refunds. The rules live in `App\Services\DepositHolds`; Stripe calls in `App\Services\Deposits\StripeHoldGateway`.
+`DEPOSIT_MODE=hold` (the default; `charge` is the old way) and `DEPOSIT_AMOUNT=500` (the default for a new car; each car's deposit is set on the admin panel's Cars page since 2026-12-01). A booking keeps the mode and amount it was made with, so bookings from before keep their charged deposit and its refunds. The rules live in `App\Services\DepositHolds`; Stripe calls in `App\Services\Deposits\StripeHoldGateway`.
 
 1. **Request.** The booking page (`/booking`) shows Stripe's card form with the agreement "I authorize a $500 hold on my card 24 hours before pickup...". `POST /bookings/{id}/card` (`acceptHold` required) creates the Stripe customer and a SetupIntent (`usage=off_session`, 3D Secure on session); the time of the agreement is stored (`hold_authorized_at`). Nothing is charged. Stripe's `setup_intent.succeeded` (or the booking page reading Stripe on its next load) saves the card: status `card_saved`, which holds the dates like a paid deposit did.
 2. **Hold.** `bookings:deposit-holds` (scheduler, every 5 minutes) authorises the deposit off session with `capture_method=manual`, `rental.deposit.hold_hours_before_pickup` (24) before pick-up; at once when the card is saved less than that before pick-up.
@@ -166,11 +167,11 @@ tests/Feature/              the behaviour above, as tests
 `/be` on the API's address (in Docker: http://localhost:8000/be). Sign-in only; there is no sign-up.
 
 - **Accounts.** `php artisan admin:user owner@example.com` creates one or sets a new password (it asks for it; `--password=` for scripts). In Docker, `ADMIN_EMAIL` and `ADMIN_PASSWORD` create the account on the first start; after that the owner changes the password in the panel (Profile) and restarts keep it.
-- **Dashboard.** Requests waiting for an answer, whether the car is out today, the next pickup, the month's confirmed total.
+- **Dashboard.** Requests waiting for an answer, the cars out today, the next pickup, the month's confirmed total.
 - **Bookings.** Tabs: waiting, upcoming, past (returned, plus confirmed ones whose return date went by; the badge counts those not marked returned yet), cancelled. A booking page shows the customer, the money, the documents (only to a signed-in owner), the review request (sent, scheduled, or why not) and private notes. Buttons: Confirm, Decline or Cancel (optionally emailing the customer, with a message), Deposit received (for deposits taken outside Stripe), Mark as returned, Send review request (sends it now; greyed out without `GOOGLE_REVIEW_URL`), Notes.
-- **Calendar.** A month of bookings and closed dates.
+- **Calendar.** A month of bookings and closed dates, all cars (each bar named with its car) or one.
 - **Closed dates.** Dates the owner closes by hand (service, a private trip). The website treats them as booked. Dates that a customer already holds cannot be closed.
-- **Price.** The daily price. The website reads it from `GET /api/cars` (`frontend/lib/catalog.ts`) and shows a change within a minute or two. Requests already sent keep the price they were made at. The car's name, photos and specs are part of the website, not the panel.
+- **Cars** (2026-12-01). The fleet: add a car (names, booking address, page address, description, price, deposit, miles, extra mile fee, late fee, minimum age, insurance, specs, details, highlights, photos with alt text), edit it, hide or show it, drag to reorder. "Not confirmed yet" ticks terms that still need the owner's OK (shown as "To confirm" in the list). Photos are re-encoded as WebP with copies (`App\Services\BlogImages`, `storage/app/public/cars`); a replaced upload is deleted a day later (queued: the website's cached pages still show it for a while). Cars are never deleted (bookings point at them). The website reads `GET /api/cars` and shows a change within a minute or two. Requests already sent keep their terms.
 
 The rules behind the buttons live in `app/Services/BookingManager.php`, not in the panel:
 
@@ -183,4 +184,4 @@ The owner's email for a new request links straight to it in the panel.
 ## Not built yet
 
 - Stripe's payment form on the site, and refunds.
-- Delivery addresses, extra-mileage charges, and a second car (the tables and seeder already allow more cars).
+- Delivery addresses and extra-mileage charges.

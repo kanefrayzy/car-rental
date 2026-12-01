@@ -32,6 +32,35 @@ const glyphs: Record<SpecIcon, React.ReactNode> = {
       <path d="M9.500 17.500v3M16 17.500v3M7.500 20.500h10.500" />
     </>
   ),
+  // Engine block with intake on top (2026-12-01, for cars whose listing gives no horsepower).
+  engine: (
+    <>
+      <path d="M9 5.500h6M12 5.500v2.500" />
+      <path d="M6.500 8h9l2.500 2.500h1.500v6h-1.500l-2 2h-8l-1.500-1.500H5v-2.500H3v-3h2V9.500Z" />
+      <path d="M21 11.500v4" />
+    </>
+  ),
+  // Four wheels on two driven axles: all-wheel drive.
+  drivetrain: (
+    <>
+      <rect x="3.500" y="3.500" width="3.500" height="5" rx="1" />
+      <rect x="17" y="3.500" width="3.500" height="5" rx="1" />
+      <rect x="3.500" y="15.500" width="3.500" height="5" rx="1" />
+      <rect x="17" y="15.500" width="3.500" height="5" rx="1" />
+      <path d="M7 6h10M7 18h10M12 6v12" />
+    </>
+  ),
+  // The gear lever's H pattern.
+  transmission: (
+    <>
+      <circle cx="6" cy="5" r="1.500" />
+      <circle cx="12" cy="5" r="1.500" />
+      <circle cx="18" cy="5" r="1.500" />
+      <circle cx="6" cy="19" r="1.500" />
+      <circle cx="12" cy="19" r="1.500" />
+      <path d="M6 6.500v11M12 6.500v11M18 6.500V12H6" />
+    </>
+  ),
 };
 
 export function SpecGlyph({ name, ...props }: SVGProps<SVGSVGElement> & { name: SpecIcon }) {

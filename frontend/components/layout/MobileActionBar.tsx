@@ -16,7 +16,8 @@ import { site } from "@/config/site";
  */
 export function MobileActionBar() {
   const pathname = usePathname();
-  if (pathname.startsWith("/book/")) return null;
+  // The booking form: /book/<car> and /book?car=<car> (2026-12-01).
+  if (pathname === "/book" || pathname.startsWith("/book/")) return null;
   const booking = pathname === "/booking";
 
   // px-2! beats the base size's px-7, and minmax(0, ...) columns may shrink below their

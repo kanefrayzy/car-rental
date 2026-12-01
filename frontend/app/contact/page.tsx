@@ -15,14 +15,14 @@ import { formatTime } from "@/lib/time";
 
 export const metadata: Metadata = pageMetadata({
   title: `Contact and Instant Quote, ${site.location.city} NY`,
-  description: `Get a quote for a Hellcat rental in ${site.location.city}, Long Island: a shoot, wedding, prom or weekend drive. Call or text ${site.phone.display}, or write online.`,
+  description: `Get a quote for a car rental in ${site.location.city}, Long Island: a shoot, wedding, prom or weekend drive. Call or text ${site.phone.display}, or write online.`,
   path: "/contact",
 });
 
 // The questions people ask before writing in; the rest are on the home page.
 const beforeYouWrite = [
-  "Can I rent the car for a photoshoot or music video?",
-  "Can I book the car for a wedding or prom?",
+  "Can I rent a car for a photoshoot or music video?",
+  "Can I book a car for a wedding or prom?",
   "What does it cost in total?",
   "Can I pick up or get delivery?",
 ];

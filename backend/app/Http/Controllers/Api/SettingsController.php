@@ -12,6 +12,8 @@ class SettingsController extends Controller
     public function show(): JsonResponse
     {
         return response()->json([
+            // Each car has its own deposit since 2026-12-01 (GET /api/cars, depositUsd). This is
+            // only the default, kept for a website build from before that.
             'depositUsd' => SiteSettings::depositUsd(),
             // "hold" (a card authorisation, the default) or "charge"; config/rental.php.
             'depositMode' => config('rental.deposit.mode'),

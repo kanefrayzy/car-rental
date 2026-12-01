@@ -22,7 +22,7 @@ class WaitingRequests extends TableWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(Booking::query()->whereIn('status', BookingStatus::awaitingOwner()))
+            ->query(Booking::query()->with('car')->whereIn('status', BookingStatus::awaitingOwner()))
             ->defaultSort('created_at')
             ->columns(BookingsTable::columns())
             ->recordUrl(fn (Booking $record): string => BookingResource::getUrl('view', ['record' => $record]))

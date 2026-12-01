@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
+import imageWidths from "@/config/image-widths.json";
+import { bookPath, carPath, type Car } from "@/config/cars";
 import { site } from "@/config/site";
+import { blogImageSize } from "@/lib/imageLoader";
 
 /** An absolute address on the live site, as structured data and link previews need. */
 export const absoluteUrl = (path: string) => new URL(path, site.url).toString();
@@ -113,3 +116,48 @@ export const businessRef = {
 export const areaServed = site.areaServed.map((area) => ({ "@type": area.type, name: area.name }));
 
 export type Crumb = { label: string; href: string };
+
+/**
+ * A car photo as a link preview picture (a car's page). Site photos are 16:10 gallery crops
+ * listed with their widths in config/image-widths.json; photos uploaded in the admin panel
+ * carry their size in the name. Null when the size is unknown.
+ */
+export function photoPreview(src: string, alt: string): { url: string; width: number; height: number; alt: string } | null {
+  const uploaded = blogImageSize(src);
+  if (uploaded) return { url: src, ...uploaded, alt };
+  const widths = (imageWidths as Record<string, number[]>)[src];
+  if (!widths?.length) return null;
+  const width = widths[widths.length - 1];
+  return { url: src, width, height: Math.round((width * 10) / 16), alt };
+}
+
+/**
+ * A car as a rentable product (2026-12-01): schema.org Product and Car at once, with the daily
+ * price as the offer, for the car's page and the fleet's list. Only facts the car's own data has.
+ */
+export function carJsonLd(car: Car) {
+  return {
+    "@type": ["Product", "Car"],
+    "@id": absoluteUrl(`${carPath(car)}#car`),
+    name: car.fullName,
+    ...(car.description ? { description: car.description } : {}),
+    url: absoluteUrl(carPath(car)),
+    ...(car.year ? { vehicleModelDate: String(car.year) } : {}),
+    image: car.gallery.slice(0, 4).map((image) => absoluteUrl(image.src)),
+    offers: {
+      "@type": "Offer",
+      url: absoluteUrl(bookPath(car)),
+      price: car.pricePerDay,
+      priceCurrency: car.currency,
+      availability: "https://schema.org/InStock",
+      seller: businessRef,
+      priceSpecification: {
+        "@type": "UnitPriceSpecification",
+        price: car.pricePerDay,
+        priceCurrency: car.currency,
+        unitText: "DAY",
+        referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "DAY" },
+      },
+    },
+  };
+}

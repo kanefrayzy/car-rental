@@ -33,6 +33,10 @@ const isoAt = (offset) => {
 };
 // Far out, so a real calendar is very likely free (an availability check books nothing).
 const start = 200 + Math.floor(Math.random() * 120);
+// Section 3 sends a request, which holds its dates: against a local API (not the mock) it gets
+// dates of its own, a different week per browser and viewport, so the later steps' `start`
+// stays free (2026-12-01: they found "already booked" there).
+let runIndex = 0;
 
 const iphone = { ...devices["iPhone 13"] };
 delete iphone.defaultBrowserType;
@@ -129,6 +133,7 @@ async function submitBarToBooking(page) {
 
 async function run(engineName, viewport) {
   const tag = `${engineName} ${viewport}`;
+  const sentStart = start + 30 + 7 * runIndex++;
   const browser = await engines[engineName]();
   try {
     // ---- 1. Hero bar, client-side Back ---------------------------------------------
@@ -203,7 +208,7 @@ async function run(engineName, viewport) {
     // ---- 3. Booking form, client-side Back after a sent request (mock API only) ------
     if (!production && !fakeApi) {
       const { context, page } = await newPage(browser, viewport);
-      const query = new URLSearchParams({ pickup: isoAt(start), return: isoAt(start + 2) });
+      const query = new URLSearchParams({ pickup: isoAt(sentStart), return: isoAt(sentStart + 2) });
       await page.goto(`${url}/book/dodge-charger-widebody?${query}`, { waitUntil: "load" });
       const form = page.locator("form#booking-form");
       await form.getByText(/Available for your dates/).waitFor({ timeout: 10000 });

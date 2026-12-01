@@ -31,6 +31,8 @@ type DepositPaymentProps = {
   bookingId: string;
   amountUsd: number;
   kind?: PaymentKind;
+  /** The booking's car, for analytics (2026-12-01). */
+  carSlug?: string;
   onPaid?: () => void;
 };
 
@@ -55,7 +57,7 @@ const paymentParams = (kind: PaymentKind) =>
  * payment or the card setup; Stripe (its webhook, or the API asking it) records the outcome,
  * never this form.
  */
-export function DepositPayment({ bookingId, amountUsd, kind = "deposit", onPaid }: DepositPaymentProps) {
+export function DepositPayment({ bookingId, amountUsd, kind = "deposit", carSlug, onPaid }: DepositPaymentProps) {
   // The card is saved through a deferred SetupIntent: the form shows first, and the API creates
   // the setup only once the customer has ticked the hold agreement and pressed the button.
   const deferred = kind === "card";
@@ -65,8 +67,8 @@ export function DepositPayment({ bookingId, amountUsd, kind = "deposit", onPaid 
 
   // booking_payment_view: the payment step is on screen, once per booking and kind in a session.
   useEffect(() => {
-    trackOnce(`payment-view:${kind}:${bookingId}`, "booking_payment_view", { ...paymentParams(kind), value: amountUsd, currency: "USD" });
-  }, [bookingId, kind, amountUsd]);
+    trackOnce(`payment-view:${kind}:${bookingId}`, "booking_payment_view", { ...paymentParams(kind), car: carSlug, value: amountUsd, currency: "USD" });
+  }, [bookingId, kind, amountUsd, carSlug]);
 
   useEffect(() => {
     if (!STRIPE_KEY || deferred) return;
@@ -119,7 +121,7 @@ export function DepositPayment({ bookingId, amountUsd, kind = "deposit", onPaid 
 
   const done = () => {
     setPaid(true);
-    trackPayment(bookingId, kind, amountUsd);
+    trackPayment(bookingId, kind, amountUsd, carSlug);
     onPaid?.();
   };
 
@@ -152,10 +154,11 @@ export function DepositPayment({ bookingId, amountUsd, kind = "deposit", onPaid 
  * (or a finished hold) is the deposit step of the hold model, so it counts as deposit_paid with
  * deposit_type "hold": the funnel and the Ads conversion keep their meaning.
  */
-export function trackPayment(bookingId: string, kind: PaymentKind, amountUsd?: number) {
+export function trackPayment(bookingId: string, kind: PaymentKind, amountUsd?: number, carSlug?: string) {
   const deposit = kind !== "rental";
   trackOnce(`${deposit ? "deposit" : "rental"}:${bookingId}`, deposit ? "deposit_paid" : "rental_paid", {
     ...(deposit ? { deposit_type: kind === "deposit" ? "charge" : "hold" } : {}),
+    car: carSlug,
     value: amountUsd,
     currency: "USD",
   });

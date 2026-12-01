@@ -1,5 +1,6 @@
 "use client";
 
+import { withAttribution } from "@/lib/attribution";
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -99,14 +100,17 @@ export function BookingBar({
       }
       // Free: continue on the booking page. The button goes back to rest at once (finally): a
       // spinner kept "while the page opens" came back with Back and stayed (2026-10-31).
+      // With the ad click's parameters, if the visit came from an ad (lib/attribution.ts).
       router.push(
-        `/book/${carSlug}?${new URLSearchParams({
-          pickup: trip.pickupDate,
-          pickupTime: trip.pickupTime,
-          return: trip.returnDate,
-          returnTime: trip.returnTime,
-          ...(occasion ? { occasion } : {}),
-        })}`,
+        withAttribution(
+          `/book/${carSlug}?${new URLSearchParams({
+            pickup: trip.pickupDate,
+            pickupTime: trip.pickupTime,
+            return: trip.returnDate,
+            returnTime: trip.returnTime,
+            ...(occasion ? { occasion } : {}),
+          })}`,
+        ),
       );
     } catch (error) {
       if (isAborted(error)) return;

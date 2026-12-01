@@ -61,7 +61,7 @@ class AvailabilityService
      * Days and price for a period, from the price stored on the car. Days are charged per
      * started 24 hours from the pick-up time (RentalTime::billedDays).
      *
-     * @return array{days: int, pricePerDay: int, totalUsd: int}
+     * @return array{days: int, pricePerDay: int, totalUsd: int, taxRate: float, taxUsd: float, totalWithTaxUsd: float, depositUsd: int, milesPerDay: ?int, extraMileUsd: ?float}
      */
     public function quote(Car $car, CarbonInterface $pickup, CarbonInterface $return): array
     {
@@ -79,6 +79,10 @@ class AvailabilityService
             'taxRate' => $taxRate,
             'taxUsd' => $tax,
             'totalWithTaxUsd' => round($rental + $tax, 2),
+            // The car's own deposit and mileage (2026-12-01), so the site can show them with the price.
+            'depositUsd' => $car->deposit_usd,
+            'milesPerDay' => $car->miles_per_day,
+            'extraMileUsd' => $car->extra_mile_usd,
         ];
     }
 }

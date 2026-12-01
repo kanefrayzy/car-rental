@@ -23,9 +23,13 @@ type ArtImageProps = {
 // scripts/images.mjs writes an AVIF twin of every prepared width (same name, .avif).
 const avif = (srcSet = "") => srcSet.replace(/\.webp(?= )/g, ".avif");
 
+/** Site images prepared by scripts/images.mjs have an AVIF twin; uploads from the API do not. */
+const hasAvif = (src: string) => src.startsWith("/images/");
+
 /**
- * A next/image `fill` image (the parent sets the box) offered as AVIF first, then WebP. For
- * site images prepared by scripts/images.mjs only: other files have no AVIF twin.
+ * A next/image `fill` image (the parent sets the box) offered as AVIF first, then WebP. Only
+ * site images prepared by scripts/images.mjs get the AVIF source: other files (a car photo
+ * uploaded in the admin panel) have no AVIF twin and are offered as they are.
  */
 export function FillPicture({
   src,
@@ -43,7 +47,7 @@ export function FillPicture({
   const { props } = getImageProps({ src, alt, sizes, fill: true });
   return (
     <picture>
-      <source type="image/avif" srcSet={avif(props.srcSet)} sizes={sizes} />
+      {hasAvif(src) && <source type="image/avif" srcSet={avif(props.srcSet)} sizes={sizes} />}
       <img {...props} alt={alt} draggable={draggable} className={className} />
     </picture>
   );

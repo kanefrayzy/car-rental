@@ -6,13 +6,13 @@ import imageWidths from "@/config/image-widths.json";
  * resized on the server: the production server's CPU cannot run sharp, which Next's own
  * optimizer needs. An image not in the list is served as it is.
  *
- * Blog pictures (covers and pictures inside posts) come from the API's public disk with their
- * size in the name, "…/storage/blog/covers/k3j…_1600x900.webp", and copies 480, 800 and 1200 px
+ * Blog pictures (covers and pictures inside posts) and car photos uploaded in the admin panel
+ * (since 2026-12-01, "…/storage/cars/…") come from the API's public disk with their size in the name, "…/storage/blog/covers/k3j…_1600x900.webp", and copies 480, 800 and 1200 px
  * wide next to them where the picture is wider (backend: app/Services/BlogImages.php).
  */
 const widths: Record<string, number[]> = imageWidths;
 
-const BLOG_IMAGE = /\/storage\/blog\/(?:covers|images)\/[a-z0-9]+_(\d+)x(\d+)\.webp$/;
+const BLOG_IMAGE = /\/storage\/(?:blog\/(?:covers|images)|cars)\/[a-z0-9]+_(\d+)x(\d+)\.webp$/;
 const BLOG_COPY_WIDTHS = [480, 800, 1200];
 
 /** Width and height of a blog picture, read from its name; null for any other image. */

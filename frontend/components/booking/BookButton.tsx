@@ -3,12 +3,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { buttonClasses, type ButtonStyle } from "@/components/ui/Button";
-import { cars } from "@/config/cars";
 import type { Occasion } from "@/config/content";
 
 type BookButtonProps = ButtonStyle & {
   children: ReactNode;
-  /** Which car the button is for; page-level buttons go to the first car. */
+  /** Which car the button is for; without one it opens /book, where the visitor picks the car. */
   carSlug?: string;
   className?: string;
   /** What the car is for (the Occasions cards); the booking form starts with it chosen. */
@@ -20,7 +19,7 @@ type BookButtonProps = ButtonStyle & {
 /** Any "Book Now" / "Request Booking" button: a link to the car's booking page. */
 export function BookButton({
   children,
-  carSlug = cars[0].slug,
+  carSlug,
   occasion,
   onOpen,
   className = "",
@@ -28,7 +27,7 @@ export function BookButton({
 }: BookButtonProps) {
   return (
     <Link
-      href={occasion ? `/book/${carSlug}?occasion=${occasion}` : `/book/${carSlug}`}
+      href={`${carSlug ? `/book/${carSlug}` : "/book"}${occasion ? `?occasion=${occasion}` : ""}`}
       onClick={onOpen}
       className={`${buttonClasses(style)} ${className}`}
     >

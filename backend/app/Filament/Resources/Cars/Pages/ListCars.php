@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Cars\Pages;
 
 use App\Filament\Resources\Cars\CarResource;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListCars extends ListRecords
@@ -11,6 +12,11 @@ class ListCars extends ListRecords
 
     public function getTitle(): string
     {
-        return 'Price';
+        return 'Cars';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [CreateAction::make()->label('Add a car')];
     }
 }

@@ -26,10 +26,14 @@ class BookingStats extends StatsOverviewWidget
         $booked = Booking::whereIn('status', [BookingStatus::Confirmed, BookingStatus::Returned]);
 
         $waiting = Booking::whereIn('status', BookingStatus::awaitingOwner())->count();
-        $out = (clone $confirmed)
+        // The fleet (2026-12-01): every car out today, not just the first one found.
+        $outToday = (clone $confirmed)
+            ->with('car')
             ->whereDate('pickup_date', '<=', $today->toDateString())
             ->whereDate('return_date', '>=', $today->toDateString())
-            ->first();
+            ->orderBy('return_date')
+            ->get();
+        $out = $outToday->first();
         $next = (clone $confirmed)
             ->whereDate('pickup_date', '>', $today->toDateString())
             ->orderBy('pickup_date')
@@ -45,8 +49,10 @@ class BookingStats extends StatsOverviewWidget
                 ->descriptionIcon(Heroicon::OutlinedInboxStack)
                 ->color($waiting > 0 ? 'warning' : 'gray')
                 ->url(BookingResource::getUrl('index')),
-            Stat::make('The car today', $out ? 'Rented' : 'Free')
-                ->description($out ? "{$out->name}, back {$out->return_date->format('M j')} at ".RentalTime::label($out->return_time) : 'Not out today')
+            Stat::make('Out today', $outToday->isEmpty() ? 'None' : $outToday->count().' '.str('car')->plural($outToday->count()))
+                ->description($out
+                    ? "{$out->car->name}: {$out->name}, back {$out->return_date->format('M j')} at ".RentalTime::label($out->return_time).($outToday->count() > 1 ? ', and more' : '')
+                    : 'No car is out today')
                 ->descriptionIcon(Heroicon::OutlinedKey)
                 ->color($out ? 'success' : 'gray')
                 ->url($out ? BookingResource::getUrl('view', ['record' => $out]) : Calendar::getUrl()),

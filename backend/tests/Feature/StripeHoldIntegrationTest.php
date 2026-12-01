@@ -8,6 +8,7 @@ use App\Mail\DepositHoldFailed;
 use App\Mail\DepositHoldFailedOwner;
 use App\Models\Booking;
 use App\Models\BookingCharge;
+use App\Models\Car;
 use App\Services\BookingManager;
 use App\Services\DepositHolds;
 use Carbon\CarbonImmutable;
@@ -104,6 +105,41 @@ class StripeHoldIntegrationTest extends TestCase
     private function scheduler(): void
     {
         $this->artisan('bookings:deposit-holds')->assertSuccessful();
+    }
+
+    /** The fleet (2026-12-01): requests through the API, each car's deposit held on a real test card. */
+    public function test_each_car_is_held_for_its_own_deposit(): void
+    {
+        $this->charger(['deposit_usd' => 500]);
+        Car::factory()->bmw()->create(['deposit_usd' => 300]);
+        $pickup = now('America/New_York')->addDays(3)->setTime(10, 0)->toImmutable();
+
+        $amounts = [];
+        foreach (['dodge-charger-widebody', 'bmw-330i'] as $slug) {
+            $this->postJson('/api/bookings', $this->bookingPayload([
+                'carSlug' => $slug,
+                'pickupDate' => $pickup->toDateString(),
+                'returnDate' => $pickup->addDays(2)->toDateString(),
+                'email' => 'delivered@resend.dev',
+            ]))->assertCreated();
+            $booking = Booking::latest('id')->firstOrFail();
+            $this->assertNull($this->saveCard($booking, 'pm_card_visa'));
+            $amounts[$slug] = $booking;
+        }
+
+        $this->travelTo($pickup->subHours(24));
+        $this->scheduler();
+
+        $held = [];
+        foreach ($amounts as $slug => $booking) {
+            $booking->refresh();
+            $this->assertSame(HoldStatus::OnHold, $booking->hold_status);
+            $intent = $this->intent($booking->hold_payment_intent_id);
+            $this->assertSame('requires_capture', $intent->status);
+            $held[$slug] = $intent->amount_capturable;
+            $this->holds()->release($booking);
+        }
+        $this->assertSame(['dodge-charger-widebody' => 50000, 'bmw-330i' => 30000], $held);
     }
 
     public function test_hold_24_hours_before_pickup_then_released(): void

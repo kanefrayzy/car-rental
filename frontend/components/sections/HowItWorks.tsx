@@ -2,13 +2,13 @@ import { StepGlyph } from "@/components/ui/feature-icons";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { stepsFor } from "@/config/content";
-import { getSiteSettings } from "@/lib/catalog";
+import { getCars, getSiteSettings } from "@/lib/catalog";
 
 // Below xl each step is one compact row: number, icon, then title and text side by side.
 // From xl up it is the desktop mockup's column: icon above the title, steps side by side.
 export async function HowItWorks() {
-  const { depositUsd, depositMode } = await getSiteSettings();
-  const steps = stepsFor(depositUsd, depositMode);
+  const [cars, { depositMode }] = await Promise.all([getCars(), getSiteSettings()]);
+  const steps = stepsFor(cars, depositMode);
 
   return (
     <section id="how-it-works" aria-labelledby="how-it-works-title" className="container-site">

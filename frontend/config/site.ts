@@ -110,7 +110,8 @@ export const legalLinks = [
 ] as const;
 
 export const nav = [
-  { label: "The Car", href: "/#the-car" },
+  // The fleet page since 2026-12-01 (was "The Car", /#the-car, while there was one car).
+  { label: "Fleet", href: "/fleet" },
   { label: "Services", href: "/services" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Requirements", href: "/#requirements" },

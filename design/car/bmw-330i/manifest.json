@@ -1,0 +1,335 @@
+{
+  "car": "2024 BMW 330i xDrive",
+  "vin": "3MW89FF08R8E03534",
+  "listing": "https://www.competitionbmw.com/used-St+James-2024-BMW-3+Series-330i+xDrive-3MW89FF08R8E03534",
+  "fetched": "2026-12-01",
+  "rights": "The owner says these photos are his and may be used (brief of 2026-12-01).",
+  "largestAvailable": "1024 px wide: the dealer serves no bigger size (asked for 2048 and 4000, got 1024)",
+  "watermarks": "No overlaid watermark. Dealer branding: the plate frame \"Competition BMW of Smithtown\" on photos 1, 6, 7, 8, 9, 10, and photo 1 shows the dealership building and sign.",
+  "photos": [
+    {
+      "file": "originals/1.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/1.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 167044,
+      "sha256": "e92b97635dc76cf5332cf83fa168969394d9627a1b5d6325d160cd29d8f7f657",
+      "site": null,
+      "note": "dealer composite: the car pasted in front of the Competition BMW showroom and sign",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/2.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/2.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 85730,
+      "sha256": "c8d4672bf8536f836efe8785f3d2cc3c1093f455f93fa04291fd5053d8c2ad21",
+      "site": null,
+      "note": "odometer close-up"
+    },
+    {
+      "file": "originals/3.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/3.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 85906,
+      "sha256": "4cb1c0ed520c5c3d1adaf66cc4f9fb2528c49692526fe5063b555322e234be9d",
+      "site": null,
+      "note": "odometer close-up"
+    },
+    {
+      "file": "originals/4.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/4.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 124229,
+      "sha256": "91a026398c33a087b02ba306bba95fe8d8d90cdcccb55f27e3715816ee978b34",
+      "site": "frontend/public/images/gallery/bmw-330i-front-seats.webp"
+    },
+    {
+      "file": "originals/5.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/5.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 120068,
+      "sha256": "7e43f41d1fb560489d50f3811e1dd56a1937e17fa8c4c671ad7fa1e2e9b34b3e",
+      "site": "frontend/public/images/gallery/bmw-330i-dashboard.webp"
+    },
+    {
+      "file": "originals/6.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/6.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 101876,
+      "sha256": "7caac1522598bb63acddef2ccd266af3de7adcb2d30fe71432012d5bd66791e7",
+      "site": "frontend/public/images/gallery/bmw-330i-front.webp",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/7.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/7.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 119716,
+      "sha256": "61717c774a103a7995eab387df2713ddda17293077b3688d1fcae2bb0fbdc605",
+      "site": "frontend/public/images/gallery/bmw-330i-front-left.webp",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/8.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/8.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 156162,
+      "sha256": "cf4a8358fab0c02f7983ecfd66a20f966916608e67d8005063129aa10e059d1a",
+      "site": null,
+      "note": "detail shot, not used",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/9.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/9.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 131238,
+      "sha256": "9d668271ff55e145e0c644f629c5e2ea90ebd78627f0500f2eab533efb128a9d",
+      "site": "frontend/public/images/gallery/bmw-330i-rear.webp",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/10.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/10.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 143087,
+      "sha256": "3f2cbd650f258f12750d2eae02f25998db2213a77c9b8649535bb3bde41acfba",
+      "site": "frontend/public/images/gallery/bmw-330i-rear-three-quarter.webp",
+      "dealerPlate": true
+    },
+    {
+      "file": "originals/11.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/11.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 147190,
+      "sha256": "d7404ca18cba882eb02ff573459863f0c7d642f5bf10991ff9ccf9717dbcbab5",
+      "site": "frontend/public/images/gallery/bmw-330i-side.webp"
+    },
+    {
+      "file": "originals/12.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/12.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 183467,
+      "sha256": "9da4eced93a187f9845d5e2fd35223e56d292f92d3476177fc68d1fe369329d2",
+      "site": "frontend/public/images/gallery/bmw-330i-wheel.webp"
+    },
+    {
+      "file": "originals/13.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/13.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 167595,
+      "sha256": "d0c3a4f63e2d32b317464befcc1cf1c02ce23cc9cab0377f69c2c7c6723b4d28",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/14.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/14.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 148577,
+      "sha256": "b0bfaa7745efd67559b2bcd828c1d0630779b5d400dcbe0fa179d116cad29c39",
+      "site": "frontend/public/images/gallery/bmw-330i-trunk.webp"
+    },
+    {
+      "file": "originals/15.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/15.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 111086,
+      "sha256": "f57e511bc25bb0fe9c9bbedd18fd5ce4e4f900d5809494e4bfadfe84db490109",
+      "site": "frontend/public/images/gallery/bmw-330i-headlight.webp"
+    },
+    {
+      "file": "originals/16.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/16.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 169234,
+      "sha256": "722d994528e2fe1c087af31790517df008e0f474f0918f3ad982a76911b62eba",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/17.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/17.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 126424,
+      "sha256": "079fa95b0b55038bbf8ebc6a9428c8b8e36d8f9215c20eedad52f3071d61ca5b",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/18.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/18.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 149659,
+      "sha256": "026df5fe3e6fae0ac177febf112434315537e5e9237e6671758f1096ba76d6c0",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/19.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/19.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 114965,
+      "sha256": "639060c710f571ddf8dac805380d22499c05abc8df423e0d8be0367c0078052d",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/20.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/20.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 109652,
+      "sha256": "1af361315cb3aed99dcdd0452c71ec2501dba2df9e3137bd1f06dac579b88c5a",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/21.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/21.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 128855,
+      "sha256": "29dfc848a3fec1fd21669f69726ef6d24d2cdac72ab8df6cb226db3ce6c48502",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/22.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/22.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 110242,
+      "sha256": "752f86445d857637f7e07a09c4cf339b4e5503274882914219d2b875759bd909",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/23.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/23.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 96765,
+      "sha256": "26e0cec05e35a3d1bfb53970fe724bbd4b9702c23af5de9c67b1274be3213376",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/24.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/24.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 108198,
+      "sha256": "3e487083b72b2dcf46a9a401257c948770de6d5f69e8d9768f72f4b308b8370a",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/25.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/25.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 112138,
+      "sha256": "ffed4ecd9e38301c91f3040222ecc7fac1e24833264b192e2074796a0e080cab",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/26.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/26.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 109749,
+      "sha256": "3d85c4a2ed8bb0ed90ba7294aec1776ac16528dbeca04487ef3a94b6ef525c12",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/27.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/27.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 121408,
+      "sha256": "a130ba43f7f7cebc937decc242004dd6f0275d6717f142e067474c710a593199",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/28.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/28.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 114730,
+      "sha256": "9c04f1314cebf63a09dec645e38dc67e088bd6d4e8be1c049695d9424ff6478e",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/29.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/29.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 106838,
+      "sha256": "5215ca9c385ae8fc6d98abcce872bce4c7e0be8d6cef9519098737cd83b3569f",
+      "site": null,
+      "note": "glove box with papers"
+    },
+    {
+      "file": "originals/30.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/30.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 63138,
+      "sha256": "2a2f438f26d09703bf4c47518923233ff1c64a06ba801cfaeb1647242da4a53d",
+      "site": "frontend/public/images/gallery/bmw-330i-moonroof.webp"
+    },
+    {
+      "file": "originals/31.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/31.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 111062,
+      "sha256": "e77d4deb148ab01c74c86020a668b641b74d6a71cb42ee151515cc6cc174a0ca",
+      "site": "frontend/public/images/gallery/bmw-330i-rear-seats.webp"
+    },
+    {
+      "file": "originals/32.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/32.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 105836,
+      "sha256": "c118b0acf02d667516d354013bcb2e23f1d12889b57f7567edfd40fc9a211cef",
+      "site": null,
+      "note": "detail shot, not used"
+    },
+    {
+      "file": "originals/33.jpg",
+      "source": "https://www.competitionbmw.com/inventoryphotos/24128/3mw89ff08r8e03534/ip/33.jpg",
+      "width": 1024,
+      "height": 768,
+      "bytes": 111871,
+      "sha256": "841c0d16861af3566a6c5d4cc7e190b409369eb47257b9ae690c92cfd0ca61f8",
+      "site": null,
+      "note": "VIN label"
+    }
+  ]
+}

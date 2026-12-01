@@ -5,6 +5,7 @@ import { CookieNotice } from "@/components/layout/CookieNotice";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { MobileActionBar } from "@/components/layout/MobileActionBar";
+import { AttributionKeeper } from "@/components/layout/AttributionKeeper";
 import { site } from "@/config/site";
 import { pageMetadata } from "@/lib/seo";
 import "./globals.css";
@@ -33,7 +34,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   ...pageMetadata({
     title: `Exotic Car Rental in ${site.location.city}, ${site.location.region}`,
-    description: `Rent a Dodge Charger SRT Hellcat Widebody in ${site.location.city}, NY. Pickup or delivery across Long Island. Check your dates and book online.`,
+    description: `Exotic and sport car rental in ${site.location.city}, NY: the Dodge Charger Hellcat Widebody and more. Pickup or delivery across Long Island. Book online.`,
   }),
 };
 
@@ -61,6 +62,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MobileActionBar />
         <CookieNotice />
         <Analytics />
+        <AttributionKeeper />
       </body>
     </html>
   );

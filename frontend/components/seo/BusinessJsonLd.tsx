@@ -1,3 +1,4 @@
+import { carPath } from "@/config/cars";
 import { site } from "@/config/site";
 import { getCars } from "@/lib/catalog";
 import { absoluteUrl, areaServed, businessId, sameAs } from "@/lib/seo";
@@ -27,7 +28,8 @@ export async function BusinessJsonLd() {
         telephone: site.phone.schema,
         ...(site.email ? { email: site.email } : {}),
         logo: absoluteUrl("/brand/logo.png"),
-        image: [absoluteUrl("/opengraph-image.jpg"), ...cars[0].gallery.slice(0, 3).map((image) => absoluteUrl(image.src))],
+        // The link preview, then the first photos of each car.
+        image: [absoluteUrl("/opengraph-image.jpg"), ...cars.flatMap((car) => car.gallery.slice(0, 2)).map((image) => absoluteUrl(image.src))],
         priceRange: "$$$",
         address: {
           "@type": "PostalAddress",
@@ -43,6 +45,7 @@ export async function BusinessJsonLd() {
         sameAs,
         makesOffer: cars.map((car) => ({
           "@type": "Offer",
+          url: absoluteUrl(carPath(car)),
           itemOffered: { "@type": "Car", name: car.fullName },
           priceSpecification: {
             "@type": "UnitPriceSpecification",

@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Cars;
 
+use App\Filament\Resources\Cars\Pages\CreateCar;
 use App\Filament\Resources\Cars\Pages\EditCar;
 use App\Filament\Resources\Cars\Pages\ListCars;
 use App\Filament\Resources\Cars\Schemas\CarForm;
@@ -12,11 +13,12 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 /**
- * The daily price, and nothing else: the car's name, photos and specs are part of the
- * website (frontend/config/cars.ts). The site reads the price from the API, so a change
- * here shows there within a minute or two. Cars are added by a developer, not here.
+ * The fleet (2026-12-01): every car the website shows, with its photos, specs, price, deposit
+ * and terms. The website reads them from GET /api/cars, so a change, or a new car, shows there
+ * within a minute or two. Cars are never deleted (bookings point at them): hide one instead.
  */
 class CarResource extends Resource
 {
@@ -24,7 +26,7 @@ class CarResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTruck;
 
-    protected static ?string $navigationLabel = 'Price';
+    protected static ?string $navigationLabel = 'Cars';
 
     protected static ?int $navigationSort = 4;
 
@@ -40,7 +42,7 @@ class CarResource extends Resource
         return CarsTable::configure($table);
     }
 
-    public static function canCreate(): bool
+    public static function canDelete(Model $record): bool
     {
         return false;
     }
@@ -49,6 +51,7 @@ class CarResource extends Resource
     {
         return [
             'index' => ListCars::route('/'),
+            'create' => CreateCar::route('/create'),
             'edit' => EditCar::route('/{record}/edit'),
         ];
     }

@@ -11,6 +11,6 @@ class CarController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
-        return CarResource::collection(Car::active()->orderBy('position')->orderBy('id')->get());
+        return CarResource::collection(Car::active()->fleetOrder()->get());
     }
 }

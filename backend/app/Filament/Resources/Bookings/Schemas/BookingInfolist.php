@@ -81,6 +81,14 @@ class BookingInfolist
                                 TextEntry::make('occasion')
                                     ->formatStateUsing(fn (Booking $record): ?string => $record->occasionLabel())
                                     ->placeholder('Not given'),
+                                // The terms the booking was made with (the car's at the time).
+                                TextEntry::make('miles_per_day')
+                                    ->label('Miles included')
+                                    ->state(fn (Booking $record): ?string => $record->milesLabel())
+                                    ->helperText(fn (Booking $record): ?string => $record->late_fee_per_hour_usd !== null
+                                        ? 'Late return $'.number_format($record->late_fee_per_hour_usd).' an hour'
+                                        : null)
+                                    ->placeholder('Not recorded'),
                                 TextEntry::make('total_usd')
                                     ->label('Total with tax')
                                     ->state(fn (Booking $record): float => $record->totalWithTax())

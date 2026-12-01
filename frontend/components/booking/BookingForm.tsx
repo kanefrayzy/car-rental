@@ -10,6 +10,7 @@ import { bookingJourneyFor, isOccasion, occasionLabel, occasions, type Occasion 
 import { site } from "@/config/site";
 import { priceWithTax, rentalTerms, usd, depositDefaults, type DepositMode } from "@/config/terms";
 import { track } from "@/lib/analytics";
+import { withAttribution } from "@/lib/attribution";
 import { ApiError, bookingPagePath, checkAvailability, isAborted, submitBookingRequest } from "@/lib/api";
 import { saveBooking } from "@/lib/savedBooking";
 import { billedDays, formatTime, isTimeSlot, minutesOf, type TimeSlot } from "@/lib/time";
@@ -45,7 +46,7 @@ type Availability =
  * so leaving the page, closing the tab or coming back tomorrow loses nothing.
  */
 const DRAFT_KEY = "bueno:booking-draft";
-type Draft = ContactValues & Trip & { occasion?: Occasion | null };
+type Draft = ContactValues & Trip & { occasion?: Occasion | null; carSlug?: string };
 
 const { defaultTime } = site.booking.hours;
 const EMPTY_TRIP: Trip = { pickupDate: "", pickupTime: defaultTime, returnDate: "", returnTime: defaultTime };
@@ -72,21 +73,29 @@ function writeDraft(draft: Draft | null) {
 }
 
 /**
- * The booking request, on its own page (/book/[slug]): dates and times, driver and agreement
- * in one form, with the price and the steps after it beside it. Availability is checked as
- * soon as the trip is complete. A sent request opens the customer's booking page, where the
- * deposit and the documents come next. Times are New York time; days are charged per
- * started 24 hours from the pick-up time.
+ * The booking request, on its own page (/book and /book/[slug]): the car, dates and times,
+ * driver and agreement in one form, with the price and the steps after it beside it.
+ * Availability is checked as soon as the trip is complete, and again when the car changes:
+ * each car has its own dates, price, miles and deposit (2026-12-01). A sent request opens the
+ * customer's booking page, where the deposit and the documents come next. Times are New York
+ * time; days are charged per started 24 hours from the pick-up time.
  */
 export function BookingForm({
   car,
-  depositUsd,
+  cars = [car],
+  onCarChange,
+  carFromUrl = true,
   depositMode = depositDefaults.mode,
 }: {
   car: Car;
-  depositUsd: number;
+  /** The fleet to choose from; one car hides the choice. */
+  cars?: Car[];
+  onCarChange?: (slug: string) => void;
+  /** Whether the address named the car (/book/<car>, /book?car=…); if not, the draft's car is restored. */
+  carFromUrl?: boolean;
   depositMode?: DepositMode;
 }) {
+  const depositUsd = car.depositUsd;
   const router = useRouter();
   const now = useBusinessNow();
   const today = now?.date ?? "";
@@ -121,10 +130,15 @@ export function BookingForm({
   const countDetails = (reached: boolean) => {
     if (detailsCounted.current || !reached) return;
     detailsCounted.current = true;
-    track("booking_details_view");
+    track("booking_details_view", { car: carSlugRef.current });
   };
 
   const { pickupDate, pickupTime, returnDate, returnTime } = trip;
+  // The car for events sent from callbacks set up once (the funnel's observers).
+  const carSlugRef = useRef(car.slug);
+  useEffect(() => {
+    carSlugRef.current = car.slug;
+  }, [car.slug]);
 
   // The trip from the hero bar comes in the address (?pickup=…&pickupTime=…&return=…&returnTime=…),
   // and so does the occasion from its card (?occasion=wedding); the rest of an unfinished
@@ -155,12 +169,18 @@ export function BookingForm({
     setContact({ name: draft.name ?? "", phone: formatUsPhone(draft.phone ?? ""), email: draft.email ?? "" });
     const fromCard = params.get("occasion");
     setOccasion(isOccasion(fromCard) ? fromCard : isOccasion(draft.occasion) ? draft.occasion : null);
+    // The car chosen last time, when the address does not name one (/book on its own).
+    if (!carFromUrl && draft.carSlug && draft.carSlug !== car.slug && cars.some((item) => item.slug === draft.carSlug)) {
+      onCarChange?.(draft.carSlug);
+    }
     setRestored(true);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
-    if (restored) writeDraft({ ...trip, ...contact, occasion });
-  }, [restored, trip, contact, occasion]);
+    if (restored) writeDraft({ ...trip, ...contact, occasion, carSlug: car.slug });
+  }, [restored, trip, contact, occasion, car.slug]);
 
   // The trip is checkable once it passes the period rules; the minute matters only for today.
   const tripReady = !!now && Object.keys(validateTrip(trip, now)).length === 0;
@@ -181,11 +201,12 @@ export function BookingForm({
     setAvailability({ state: "checking" });
     // booking_dates_selected: once per trip, with the answer. No dates or personal data in it.
     const counted = (availability: "available" | "unavailable" | "error") => {
-      const key = [pickupDate, pickupTime, returnDate, returnTime].join(" ");
+      const key = [car.slug, pickupDate, pickupTime, returnDate, returnTime].join(" ");
       if (countedTrips.current.has(key)) return;
       countedTrips.current.add(key);
       datesAnswered.current = true;
       track("booking_dates_selected", {
+        car: car.slug,
         rental_days: billedDays(pickupDate, pickupTime, returnDate, returnTime),
         availability,
         dates_from: datesFrom.current,
@@ -310,8 +331,8 @@ export function BookingForm({
       const result = await submitBookingRequest({ carSlug: car.slug, ...trip, ...contact, occasion, acceptTerms });
       writeDraft(null);
       saveBooking(result.link);
-      track("booking_submit", { value: totalUsd, currency: "USD", occasion: occasion || undefined, deposit_type: depositMode });
-      router.push(bookingPagePath(result.link, { new: "1" }));
+      track("booking_submit", { car: car.slug, value: totalUsd, currency: "USD", occasion: occasion || undefined, deposit_type: depositMode });
+      router.push(withAttribution(bookingPagePath(result.link, { new: "1" })));
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setAvailability({ state: "unavailable", message: error.message });
@@ -350,18 +371,33 @@ export function BookingForm({
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-12">
       <form ref={formRef} id="booking-form" onSubmit={submit} noValidate data-clarity-mask="true" className="grid gap-4 sm:gap-5">
-        <div className="flex items-center gap-4 rounded-card border border-line bg-card p-3 shadow-card lg:hidden">
-          <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-btn-lg bg-surface sm:w-32">
-            <Image src={carImage(car)} alt="" fill sizes="8rem" className="object-cover" />
+        {cars.length > 1 ? (
+          <CarPicker
+            cars={cars}
+            value={car.slug}
+            depositMode={depositMode}
+            onChange={(slug) => {
+              if (slug === car.slug) return;
+              // The other car has its own dates: the answer for this one no longer counts.
+              setAvailability({ state: "idle" });
+              checkCount.current++;
+              onCarChange?.(slug);
+            }}
+          />
+        ) : (
+          <div className="flex items-center gap-4 rounded-card border border-line bg-card p-3 shadow-card lg:hidden">
+            <div className="relative aspect-[4/3] w-24 shrink-0 overflow-hidden rounded-btn-lg bg-surface sm:w-32">
+              <Image src={carImage(car)} alt="" fill sizes="8rem" className="object-cover" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display font-bold text-ink">{car.name}</p>
+              <p className="mt-0.5 text-[0.8125rem] leading-snug text-muted">{car.fullName}</p>
+              <p className="mt-1 text-sm text-muted">
+                <span className="font-semibold text-ink">{usd(car.pricePerDay)}</span>/day + tax
+              </p>
+            </div>
           </div>
-          <div className="min-w-0">
-            <p className="font-display font-bold text-ink">{car.name}</p>
-            <p className="mt-0.5 text-[0.8125rem] leading-snug text-muted">{car.fullName}</p>
-            <p className="mt-1 text-sm text-muted">
-              <span className="font-semibold text-ink">{usd(car.pricePerDay)}</span>/day + tax
-            </p>
-          </div>
-        </div>
+        )}
 
         <FormSection
           number={1}
@@ -577,8 +613,8 @@ export function BookingForm({
             <ul className="mt-5 grid gap-2 border-t border-line pt-5 text-[0.8125rem] text-ink-soft">
               <li className="flex gap-2.5">
                 <CheckIcon className="mt-0.5 shrink-0 text-sm text-brand-deep" />
-                {datesValid ? (days * site.booking.includedMilesPerDay).toLocaleString("en-US") : site.booking.includedMilesPerDay}{" "}
-                miles{datesValid ? "" : " a day"} included, then ${site.booking.extraMileUsd} a mile
+                {datesValid ? (days * car.milesPerDay).toLocaleString("en-US") : car.milesPerDay}{" "}
+                miles{datesValid ? "" : " a day"} included, then {usd(car.extraMileUsd)} a mile
               </li>
               <li className="flex gap-2.5">
                 <CheckIcon className="mt-0.5 shrink-0 text-sm text-brand-deep" />
@@ -586,7 +622,7 @@ export function BookingForm({
               </li>
               <li className="flex gap-2.5">
                 <CheckIcon className="mt-0.5 shrink-0 text-sm text-brand-deep" />
-                Driver {site.booking.minDriverAge}+ with a license and {rentalTerms.driver.insurance} insurance
+                Driver {car.minAge}+ with a license and {car.insurance.charAt(0).toLowerCase() + car.insurance.slice(1)} insurance
               </li>
             </ul>
           </div>
@@ -643,9 +679,77 @@ function TripRow({
   );
 }
 
-/** The three-quarter view, the photo that shows the car best. */
+/** The three-quarter view, the photo that shows the car best; else its first photo. */
 const carImage = (car: Car) =>
-  car.gallery.find((image) => image.src.includes("three-quarter"))?.src ?? car.gallery[0].src;
+  car.gallery.find((image) => image.src.includes("front-three-quarter"))?.src ?? car.gallery[0].src;
+
+/**
+ * The choice of car (2026-12-01): a card per car with its photo, price, miles and deposit. Real
+ * radio buttons, so the arrow keys move through them and the choice is announced.
+ */
+function CarPicker({
+  cars,
+  value,
+  depositMode,
+  onChange,
+}: {
+  cars: Car[];
+  value: string;
+  depositMode: DepositMode;
+  onChange: (slug: string) => void;
+}) {
+  const name = useId();
+  return (
+    <fieldset className="rounded-card border border-line bg-card p-4 shadow-card sm:p-5" data-car-picker>
+      <legend className="sr-only">Choose your car</legend>
+      <p aria-hidden="true" className="mb-3 text-sm font-medium text-ink">
+        Choose your car
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {cars.map((item) => {
+          const checked = item.slug === value;
+          return (
+            <label
+              key={item.slug}
+              className={`flex cursor-pointer items-center gap-3 rounded-btn-lg border p-2.5 transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brand-deep ${
+                checked ? "border-brand-deep bg-tint/60" : "border-line-strong hover:border-brand-deep/50"
+              }`}
+            >
+              <input
+                type="radio"
+                name={name}
+                value={item.slug}
+                checked={checked}
+                onChange={() => onChange(item.slug)}
+                className="sr-only"
+              />
+              <span className="relative aspect-[16/10] w-24 shrink-0 overflow-hidden rounded-btn bg-surface">
+                <Image src={carImage(item)} alt="" fill sizes="6rem" className="object-cover" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-display text-[0.9375rem] leading-tight font-bold text-ink">{item.name}</span>
+                <span className="mt-0.5 block text-[0.8125rem] text-muted">
+                  <span className="font-semibold text-ink">{usd(item.pricePerDay)}</span>/day + tax
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  {item.milesPerDay} mi/day · {usd(item.depositUsd)} {depositMode === "hold" ? "hold" : "deposit"}
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`ml-auto flex size-5 shrink-0 items-center justify-center self-start rounded-full border-2 ${
+                  checked ? "border-brand-deep bg-brand-deep text-white" : "border-line-strong"
+                }`}
+              >
+                {checked && <CheckIcon className="text-[0.625rem]" />}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 function AvailabilityLine({
   availability,

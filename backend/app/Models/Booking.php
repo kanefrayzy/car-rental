@@ -35,6 +35,9 @@ class Booking extends Model
         'tax_usd',
         'deposit_usd',
         'deposit_mode',
+        'miles_per_day',
+        'extra_mile_usd',
+        'late_fee_per_hour_usd',
         'name',
         'phone',
         'email',
@@ -88,6 +91,9 @@ class Booking extends Model
             'tax_rate' => 'float',
             'tax_usd' => 'float',
             'deposit_usd' => 'integer',
+            'miles_per_day' => 'integer',
+            'extra_mile_usd' => 'float',
+            'late_fee_per_hour_usd' => 'integer',
             'status' => BookingStatus::class,
             'deposit_paid_at' => 'immutable_datetime',
             'deposit_refunded_usd' => 'float',
@@ -281,6 +287,28 @@ class Booking extends Model
     }
 
     /** Rental plus tax. Delivery beyond the free radius is quoted separately; the deposit too. */
+    /**
+     * The mileage the booking was made with, for the emails: "150 a day (750 in all), then $3 a
+     * mile". Null for a booking without it (none since 2026-12-01).
+     */
+    public function milesLabel(): ?string
+    {
+        if (! $this->miles_per_day) {
+            return null;
+        }
+
+        $label = number_format($this->miles_per_day).' a day';
+        if ($this->days > 1) {
+            $label .= ' ('.number_format($this->miles_per_day * $this->days).' in all)';
+        }
+        if ($this->extra_mile_usd !== null) {
+            $fee = fmod($this->extra_mile_usd, 1.0) === 0.0 ? number_format($this->extra_mile_usd) : number_format($this->extra_mile_usd, 2);
+            $label .= ', then $'.$fee.' a mile';
+        }
+
+        return $label;
+    }
+
     public function totalWithTax(): float
     {
         return round($this->total_usd + $this->tax_usd, 2);

@@ -2,9 +2,10 @@
 //
 //   node scripts/check-interactions.mjs [--url http://localhost:3000] [--api http://localhost:8000/api]
 //
-// Covers the gallery (arrows, thumbnails, keys, swipe, full-screen viewer) and the booking
-// flow (hero bar to the booking page, availability check, validation, keeping what was typed
-// when leaving the page, the booking page and its document upload). Prints one line per check
+// Covers the gallery on a car's page (arrows, thumbnails, keys, swipe, full-screen viewer) and
+// the booking flow (hero bar to the booking page, availability check, switching the car,
+// validation, keeping what was typed when leaving the page, the booking page and its document
+// upload, each car's own dates). Prints one line per check
 // and exits 1 on a failure.
 // Works against the mock and against the real API. Each run books random dates; with --api
 // it asks the API for free ones first, so earlier runs and closed dates do not get in the way.
@@ -88,14 +89,15 @@ for (const viewport of [
   const errors = [];
   page.on("console", (message) => message.type() === "error" && errors.push(message.text()));
   page.on("pageerror", (error) => errors.push(String(error)));
-  await page.goto(url, { waitUntil: "networkidle" });
+  // The gallery is on each car's page since 2026-12-01 (the home page has a card per car).
+  await page.goto(`${url}/hellcat/rental`, { waitUntil: "networkidle" });
   console.log(`\n== ${name} ==`);
 
   // ---- Gallery --------------------------------------------------------------
   const gallery = page.getByRole("group", { name: /photos$/ });
   await gallery.scrollIntoViewIfNeeded();
   const counter = gallery.locator("p[aria-hidden]");
-  const thumbs = page.locator("#the-car ul button[aria-label^='Show photo']");
+  const thumbs = page.locator("main article").first().locator("ul button[aria-label^='Show photo']");
   // Up to five thumbnails (MAX_THUMBS in CarGallery); further photos are reached with the arrows.
   const total = Number((await counter.textContent()).trim().split("/")[1]);
   const thumbCount = await thumbs.count();
@@ -122,8 +124,8 @@ for (const viewport of [
   // Swipe left on the photo (pointer events, as a finger would produce).
   const box = await gallery.boundingBox();
   const y = box.y + box.height / 2;
-  await page.dispatchEvent("#the-car [aria-roledescription='carousel']", "pointerdown", { clientX: box.x + box.width * 0.75, clientY: y, pointerType: "touch", bubbles: true });
-  await page.dispatchEvent("#the-car [aria-roledescription='carousel']", "pointerup", { clientX: box.x + box.width * 0.25, clientY: y, pointerType: "touch", bubbles: true });
+  await page.dispatchEvent("main [aria-roledescription='carousel']", "pointerdown", { clientX: box.x + box.width * 0.75, clientY: y, pointerType: "touch", bubbles: true });
+  await page.dispatchEvent("main [aria-roledescription='carousel']", "pointerup", { clientX: box.x + box.width * 0.25, clientY: y, pointerType: "touch", bubbles: true });
   check("swipe left moves on", (await counter.textContent()).trim() === `5 / ${total}`);
 
   // Full-screen viewer.
@@ -148,6 +150,13 @@ for (const viewport of [
   await gallery.screenshot({ path: join(shots, `gallery-${name}.png`) });
 
   // ---- Booking --------------------------------------------------------------
+  // Arrived from an ad: the click's parameters must reach the booking pages (lib/attribution.ts).
+  const ad = "gclid=TEST-GCLID&utm_source=google&utm_medium=cpc";
+  const hasAd = (address) => {
+    const params = new URL(address).searchParams;
+    return params.get("gclid") === "TEST-GCLID" && params.get("utm_source") === "google" && params.get("utm_medium") === "cpc";
+  };
+  await page.goto(`${url}/?${ad}`, { waitUntil: "networkidle" });
   await page.evaluate(() => window.scrollTo(0, 0));
   const bar = page.locator("form[aria-label='Check availability']");
   // The price shown on the car card: it can come from the API (changed in the admin panel).
@@ -165,6 +174,7 @@ for (const viewport of [
   await bar.getByLabel("Return time").selectOption("12:00");
   await bar.getByRole("button", { name: "Check Availability" }).click();
   await page.waitForURL(/\/book\/dodge-charger-widebody\?/, { timeout: 10000 });
+  check("the booking page keeps the ad's gclid and UTM", hasAd(page.url()), page.url());
   const form = page.locator("main form").filter({ has: page.getByRole("heading", { name: "Choose your dates" }) });
   await form.waitFor();
   check("free dates open the booking page", true);
@@ -182,7 +192,7 @@ for (const viewport of [
     check(
       "booking_dates_selected is sent with the days and the answer, no dates or personal data",
       dateEvents.length >= 1 &&
-        dateEvents.every((e) => Number.isInteger(e.rental_days) && ["available", "unavailable", "error"].includes(e.availability) && ["link", "draft", "form"].includes(e.dates_from)) &&
+        dateEvents.every((e) => e.car === "dodge-charger-widebody" && Number.isInteger(e.rental_days) && ["available", "unavailable", "error"].includes(e.availability) && ["link", "draft", "form"].includes(e.dates_from)) &&
         dateEvents.at(-1).availability === "available" && dateEvents.at(-1).rental_days === 3 &&
         !JSON.stringify(dateEvents.map(({ page_location, ...rest }) => rest)).match(/\d{4}-\d{2}-\d{2}|@|Jordan|555/),
       JSON.stringify(dateEvents.map(({ page_location, ...rest }) => rest)),
@@ -230,7 +240,9 @@ for (const viewport of [
   } else {
     await page.locator("header").getByRole("link", { name: "Book Now" }).click();
   }
-  await page.waitForURL(/\/book\/dodge-charger-widebody$/);
+  // The header's Book Now opens /book, where the car is chosen; it starts on the one picked last.
+  await page.waitForURL(/\/book(\/dodge-charger-widebody)?(\?.*)?$/);
+  check("Book Now in the header keeps them too", hasAd(page.url()), page.url());
   await form.getByLabel("Full name").waitFor();
   await page.waitForFunction(() => document.querySelector("main input[autocomplete=name]")?.value === "Jordan Rivera", null, { timeout: 5000 }).catch(() => {});
   check("coming back keeps the dates and what was typed", (await form.getByLabel("Full name").inputValue()) === "Jordan Rivera" && (await form.getByLabel("Mobile phone").inputValue()) === "(631) 555-0142" && (await form.getByLabel("Return date").inputValue()) === iso(3));
@@ -260,6 +272,25 @@ for (const viewport of [
   check("and repriced", (await summary()).includes(usd(4 * price)));
   if (name === "mobile") check("the total under the dates follows the new dates", ((await underDates.textContent()) ?? "").includes("× 4 days"));
 
+  // Switching the car (2026-12-01): the price, the deposit, the title and the address follow,
+  // and the dates are checked again for that car.
+  const picker = page.locator("[data-car-picker]");
+  const bmwCard = picker.locator("label").filter({ hasText: "BMW 330i xDrive" });
+  const bmwPrice = Number(/\$(\d+)/.exec(await bmwCard.textContent())[1]);
+  await bmwCard.click();
+  await page.waitForURL(/\/book(\/bmw-330i|\?(.*&)?car=bmw-330i)/, { timeout: 5000 });
+  await page.getByText("Available for your dates · 4 days").waitFor({ timeout: 8000 });
+  check("choosing the BMW changes the address and the title", (await page.locator("h1").filter({ visible: true }).textContent()) === "Book the BMW 330i xDrive", page.url());
+  check("and prices it at its own rate", (await summary()).includes(usd(4 * bmwPrice)) && !(await summary()).includes(usd(4 * price)), String(bmwPrice));
+  check("with its own deposit", (await page.locator("main").filter({ visible: true }).textContent()).includes("$300 refundable hold"));
+  check("and its own miles", (await page.locator("aside").filter({ visible: true }).first().textContent()).includes("600 miles included"));
+  const bmwEvents = await gaEvents("booking_dates_selected");
+  if (bmwEvents !== null) check("booking_dates_selected names the car", bmwEvents.at(-1)?.car === "bmw-330i", JSON.stringify(bmwEvents.at(-1)));
+  await page.screenshot({ path: join(shots, `booking-form-bmw-${name}.png`) });
+  await picker.locator("label").filter({ hasText: "Dodge Charger Widebody" }).click();
+  await page.getByText("Available for your dates · 4 days").waitFor({ timeout: 8000 });
+  check("choosing the Hellcat again brings its price back", (await summary()).includes(usd(4 * price)) && (await page.locator("h1").filter({ visible: true }).textContent()) === "Book the Dodge Charger Widebody");
+
   // Tapping a date or time field never moves the page.
   await page.evaluate(() => window.scrollTo(0, 200));
   await page.waitForTimeout(200);
@@ -280,18 +311,21 @@ for (const viewport of [
   await page.waitForURL(/\/booking\?booking=/, { timeout: 10000 });
   await page.getByText("Request sent.").waitFor({ timeout: 10000 });
   check("a sent request opens the booking page", true);
+  check("which keeps the ad's parameters as well", hasAd(page.url()));
   // Counted once, and only now that the API accepted the request (no GA4 ID: nothing to count).
   const submits = await bookingSubmits();
   if (submits !== null) {
     check("booking_submit is sent once, after the API accepted the request", submits === 1, `${submits} sent`);
     const depositType = await page.evaluate(() => window.dataLayer.find((entry) => entry[0] === "event" && entry[1] === "booking_submit")?.[2]?.deposit_type);
     check("booking_submit says the deposit is a hold", depositType === "hold", String(depositType));
+    const submitCar = await page.evaluate(() => window.dataLayer.find((entry) => entry[0] === "event" && entry[1] === "booking_submit")?.[2]?.car);
+    check("booking_submit names the car", submitCar === "dodge-charger-widebody", String(submitCar));
   }
   const paymentViews = await gaEvents("booking_payment_view");
   if (paymentViews !== null)
     check(
       "booking_payment_view is sent once, for the deposit step, as a hold",
-      paymentViews.length === 1 && paymentViews[0].payment === "deposit" && paymentViews[0].deposit_type === "hold",
+      paymentViews.length === 1 && paymentViews[0].payment === "deposit" && paymentViews[0].deposit_type === "hold" && paymentViews[0].car === "dodge-charger-widebody",
       JSON.stringify(paymentViews.map(({ page_location, ...rest }) => rest)),
     );
   check("which says what to do next", await page.getByText("Next: save your card for the").isVisible());
@@ -311,8 +345,24 @@ for (const viewport of [
   await page.getByText("Both received.").waitFor({ timeout: 10000 });
   check("documents upload on the booking page", true);
 
-  // The next booking starts clean, and the header leads back to this one.
+  // Each car has its own dates: the request just sent holds the Hellcat's, not the BMW's.
   const bookingId = new URL(page.url()).searchParams.get("booking");
+  if (api) {
+    // In a browser of its own, so this visit's draft does not mix with the one above.
+    const other = await browser.newContext({ viewport: { width: options.width, height: options.height } });
+    await other.route("https://www.googletagmanager.com/**", (route) => route.fulfill({ status: 200, contentType: "text/javascript", body: "" }));
+    const probe = await other.newPage();
+    const trip = new URLSearchParams({ pickup: iso(0), return: iso(4) });
+    await probe.goto(`${url}/book?car=bmw-330i&${trip}`, { waitUntil: "networkidle" });
+    const bmwFree = await probe.getByText(/Available for your dates · \d+ days?/).waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check("the BMW is still free on the dates the Hellcat request holds", bmwFree);
+    await probe.goto(`${url}/book/dodge-charger-widebody?${trip}`, { waitUntil: "networkidle" });
+    const hellcatTaken = await probe.getByText("Those dates are already booked. Try different dates.").waitFor({ timeout: 8000 }).then(() => true, () => false);
+    check("while the Hellcat is booked on them", hellcatTaken);
+    await other.close();
+  }
+
+  // The next booking starts clean, and the header leads back to this one.
   await page.goto(`${url}/book/dodge-charger-widebody`, { waitUntil: "networkidle" });
   check("after sending, the form starts clean", (await form.getByLabel("Full name").inputValue()) === "" && (await form.getByLabel("Pick-up date").inputValue()) === "");
   if (name === "mobile") await page.getByRole("button", { name: "Open menu" }).click();

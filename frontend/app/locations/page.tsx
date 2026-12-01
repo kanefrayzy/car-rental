@@ -34,7 +34,7 @@ export default function LocationsPage() {
             <p className="text-eyebrow font-semibold text-brand-deep uppercase">Locations</p>
             <h1 className="mt-3 text-title font-bold xl:text-[2.75rem] xl:leading-[1.1]">Areas we serve</h1>
             <p className="mt-3 text-[0.9375rem] leading-relaxed text-muted xl:text-base">
-              The car lives in {site.location.city}, on the South Shore. From there it goes anywhere on Long Island, and
+              Our cars live in {site.location.city}, on the South Shore. From there they go anywhere on Long Island, and
               the city is a train ride away.
             </p>
           </div>

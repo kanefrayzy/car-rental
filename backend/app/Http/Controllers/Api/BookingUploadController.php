@@ -116,6 +116,13 @@ class BookingUploadController extends Controller
             'email' => $booking->email,
             'carSlug' => $booking->car->slug,
             'carName' => $booking->car->full_name,
+            // The short name and a photo, so the page shows a car the website's config does not
+            // know (added in the admin panel since 2026-12-01).
+            'carShortName' => $booking->car->name,
+            'carImage' => $booking->car->photosForSite()[0]['src'] ?? null,
+            // The mileage the booking was made with.
+            'milesPerDay' => $booking->miles_per_day,
+            'extraMileUsd' => $booking->extra_mile_usd,
             'pickupDate' => $booking->pickup_date->toDateString(),
             'pickupTime' => $booking->pickup_time,
             'returnDate' => $booking->return_date->toDateString(),

@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { cars } from "@/config/cars";
+import { carPath } from "@/config/cars";
 import { areas } from "@/config/locations";
 import { services } from "@/config/services";
 import { site } from "@/config/site";
 import { getAllPosts, type BlogPostSummary } from "@/lib/blog";
+import { getCars } from "@/lib/catalog";
 import { absoluteUrl } from "@/lib/seo";
 
 /**
@@ -13,12 +14,15 @@ import { absoluteUrl } from "@/lib/seo";
  * service and area pages keep theirs in config/services.ts and config/locations.ts.
  */
 const updated = {
-  home: "2026-11-10",
+  home: "2026-12-01",
+  // The fleet and the cars' own pages (2026-12-01).
+  fleet: "2026-12-01",
+  cars: "2026-12-01",
   services: "2026-10-19",
   locations: "2026-10-19",
   contact: "2026-11-10",
-  book: "2026-11-10",
-  rentalTerms: "2026-11-10",
+  book: "2026-12-01",
+  rentalTerms: "2026-12-01",
   privacy: "2026-11-10",
 };
 
@@ -35,7 +39,7 @@ async function blogPosts(): Promise<BlogPostSummary[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // The blog's dates come from the posts (updated_at in the admin panel). /blog itself is
   // listed once there is a post: until then it is noindex.
-  const posts = await blogPosts();
+  const [posts, cars] = await Promise.all([blogPosts(), getCars()]);
   const blog: MetadataRoute.Sitemap = posts.length
     ? [
         // The list changes with any of its posts: the latest change of any.
@@ -51,6 +55,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: site.url, lastModified: updated.home, changeFrequency: "weekly", priority: 1 },
+    { url: absoluteUrl("/fleet"), lastModified: updated.fleet, changeFrequency: "weekly", priority: 0.9 },
+    ...cars.map((car) => ({
+      url: absoluteUrl(carPath(car)),
+      lastModified: updated.cars,
+      changeFrequency: "weekly" as const,
+      priority: 0.9,
+    })),
     ...cars.map((car) => ({
       url: absoluteUrl(`/book/${car.slug}`),
       lastModified: updated.book,

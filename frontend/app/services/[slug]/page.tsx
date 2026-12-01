@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { Faq } from "@/components/sections/Faq";
 import { ServiceLinks } from "@/components/sections/ServiceLinks";
-import { TheCar } from "@/components/sections/TheCar";
+import { FeaturedCar } from "@/components/sections/FeaturedCar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ArtImage } from "@/components/ui/ArtImage";
 import { buttonClasses } from "@/components/ui/Button";
@@ -15,7 +15,7 @@ import { ArrowRightIcon, CheckIcon, PinIcon } from "@/components/ui/icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { areas } from "@/config/locations";
 import { findService, services } from "@/config/services";
-import { getCars } from "@/lib/catalog";
+import { getFeaturedCar } from "@/lib/catalog";
 import { absoluteUrl, areaServed, businessRef, pageMetadata } from "@/lib/seo";
 
 // Shoots are quoted per project (config/services.ts), so their structured data has no day rate.
@@ -42,7 +42,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
 
   const path = `/services/${service.slug}`;
   const h1 = `${service.name} Car Rental on Long Island`;
-  const [car] = await getCars();
+  const car = (await getFeaturedCar())!;
   const related = service.related.map((slug) => findService(slug)!.occasion);
 
   return (
@@ -89,7 +89,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
             <h1 className="mt-3 text-title font-bold xl:text-[2.75rem] xl:leading-[1.1]">{h1}</h1>
             <p className="mt-3 max-w-[36rem] text-[0.9375rem] leading-relaxed text-muted xl:text-base">{service.lead}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <BookButton occasion={service.occasion} size="md">
+              <BookButton carSlug={car.slug} occasion={service.occasion} size="md">
                 Book now
                 <ArrowRightIcon className="text-base" />
               </BookButton>
@@ -146,7 +146,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
         </div>
       </section>
 
-      <TheCar />
+      <FeaturedCar />
 
       <Faq id="service-faq" title={`${service.name} rental FAQ`} questions={[]} extra={service.faqs} />
 
