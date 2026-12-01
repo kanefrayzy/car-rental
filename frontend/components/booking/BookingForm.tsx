@@ -134,6 +134,15 @@ export function BookingForm({
   };
 
   const { pickupDate, pickupTime, returnDate, returnTime } = trip;
+  // booking_form_start: the first field the visitor changes, once per visit of the page, with
+  // the car chosen then (GA4's own form_start cannot carry it).
+  const formStarted = useRef(false);
+  const startForm = (event: React.SyntheticEvent) => {
+    // Choosing the car is not filling in the form (and the event would name the previous car).
+    if (formStarted.current || (event.target as Element).closest("[data-car-picker]")) return;
+    formStarted.current = true;
+    track("booking_form_start", { car: car.slug, form_id: "booking-form" });
+  };
   // The car for events sent from callbacks set up once (the funnel's observers).
   const carSlugRef = useRef(car.slug);
   useEffect(() => {
@@ -370,7 +379,16 @@ export function BookingForm({
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem] lg:gap-8 xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-12">
-      <form ref={formRef} id="booking-form" onSubmit={submit} noValidate data-clarity-mask="true" className="grid gap-4 sm:gap-5">
+      <form
+        ref={formRef}
+        id="booking-form"
+        onSubmit={submit}
+        onInputCapture={startForm}
+        onChangeCapture={startForm}
+        noValidate
+        data-clarity-mask="true"
+        className="grid gap-4 sm:gap-5"
+      >
         {cars.length > 1 ? (
           <CarPicker
             cars={cars}

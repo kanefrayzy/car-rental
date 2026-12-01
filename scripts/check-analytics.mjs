@@ -141,15 +141,18 @@ for (const [name, options] of Object.entries(viewports)) {
   await page.getByRole("status").filter({ hasText: /sent|thank/i }).first().waitFor({ timeout: 10000 });
   check(`${name}: contact_submit once, after the message went through`, (await contactSubmits()) === 1);
 
-  // The booking page (2026-12-01): gtag('set', {car}) before GA4's own form_start, so that event
-  // and every later one carries the car; it follows a switch of the car in the form.
-  const carSet = () =>
-    page.evaluate(() => window.dataLayer.filter((e) => e[0] === "set" && e[1] && "car" in e[1]).map((e) => e[1].car));
+  // The booking page (2026-12-01): booking_form_start names the car, once, on the first changed
+  // field (GA4's own form_start cannot carry it); choosing the car does not count as a start.
+  const formStarts = () =>
+    page.evaluate(() => window.dataLayer.filter((e) => e[0] === "event" && e[1] === "booking_form_start").map((e) => e[2].car));
   await page.goto(`${url}/book?car=bmw-330i`, { waitUntil: "networkidle" });
-  check(`${name}: /book?car=bmw-330i sets car for every event, form_start included`, (await carSet()).at(-1) === "bmw-330i", JSON.stringify(await carSet()));
   await page.locator("[data-car-picker] label").filter({ hasText: "Dodge Charger Widebody" }).click();
-  await page.waitForTimeout(300);
-  check(`${name}: switching the car sets the new one`, (await carSet()).at(-1) === "dodge-charger-widebody", JSON.stringify(await carSet()));
+  await page.locator("[data-car-picker] label").filter({ hasText: "BMW 330i xDrive" }).click();
+  check(`${name}: choosing the car is not a form start`, (await formStarts()).length === 0, JSON.stringify(await formStarts()));
+  await page.locator("#booking-form").getByLabel("Full name").fill("Test");
+  await page.locator("#booking-form").getByLabel("Email").fill("test@example.com");
+  check(`${name}: booking_form_start once, with car=bmw-330i`, JSON.stringify(await formStarts()) === '["bmw-330i"]', JSON.stringify(await formStarts()));
+
   // An ad's click parameters survive from a car's page into /book?car=… (lib/attribution.ts).
   await page.goto(`${url}/bmw-330i/rental?gclid=TEST-GCLID&utm_source=google&utm_medium=cpc&utm_campaign=bmw`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Check your dates" }).click();
@@ -164,12 +167,6 @@ for (const [name, options] of Object.entries(viewports)) {
   await page.waitForTimeout(300);
   const switched = new URL(page.url()).searchParams;
   check(`${name}: switching the car keeps them`, switched.get("car") === "dodge-charger-widebody" && switched.get("gclid") === "TEST-GCLID", page.url());
-
-  // Leaving inside the site (the breadcrumb is a client-side link, so the dataLayer stays).
-  await page.locator("nav[aria-label='Breadcrumb']").getByRole("link", { name: "Fleet" }).click();
-  await page.waitForURL(/\/fleet$/, { timeout: 10000 });
-  await page.waitForTimeout(300);
-  check(`${name}: leaving the booking page takes the car off again`, (await carSet()).at(-1) === null, JSON.stringify(await carSet()));
 
   await context.close();
 }

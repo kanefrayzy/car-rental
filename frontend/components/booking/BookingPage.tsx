@@ -12,7 +12,7 @@ import { BookingForm } from "./BookingForm";
  * The booking page's title and form for the car chosen on it (2026-12-01). The car comes from
  * the address (/book/<car> or /book?car=<car>) and can be switched in the form; the title, the
  * price, the miles, the deposit and the availability check follow, and so does the address, so
- * a reload or a shared link keeps the car. Every analytics event of the page names the car.
+ * a reload or a shared link keeps the car. Every analytics event of the form names the car.
  */
 export function BookingPage({
   cars,
@@ -31,10 +31,9 @@ export function BookingPage({
   const [slug, setSlug] = useState(initialSlug);
   const car = cars.find((item) => item.slug === slug) ?? cars[0];
 
-  // GA4's own form_start of the booking form, and every event after it, carry the car.
+  // Clarity's recordings are tagged with the car (GA4's events carry it themselves).
   useEffect(() => {
     setPageContext({ car: car.slug });
-    return () => setPageContext({ car: null });
   }, [car.slug]);
 
   const choose = (next: string) => {
