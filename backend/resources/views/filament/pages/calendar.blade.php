@@ -5,6 +5,14 @@
                 <x-filament::icon-button icon="heroicon-m-chevron-left" wire:click="previousMonth" label="Previous month" color="gray" />
                 <h2 class="rental-calendar__title">{{ $title }}</h2>
                 <x-filament::icon-button icon="heroicon-m-chevron-right" wire:click="nextMonth" label="Next month" color="gray" />
+                @if (count($cars) > 1)
+                    <select wire:model.live="car" aria-label="Car" class="rental-calendar__car">
+                        <option value="">All cars</option>
+                        @foreach ($cars as $slug => $name)
+                            <option value="{{ $slug }}">{{ $name }}</option>
+                        @endforeach
+                    </select>
+                @endif
                 @unless ($isCurrentMonth)
                     <x-filament::button wire:click="thisMonth" color="gray" size="sm" outlined>Today</x-filament::button>
                 @endunless
@@ -76,7 +84,8 @@
     <style>
         .rental-calendar { display: flex; flex-direction: column; gap: 1.25rem; }
         .rental-calendar__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
-        .rental-calendar__nav { display: flex; align-items: center; gap: .5rem; }
+        .rental-calendar__nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .rental-calendar__car { height: 2.25rem; border-radius: .5rem; border: 1px solid var(--gray-300); background: transparent; padding: 0 2rem 0 .75rem; font-size: .875rem; }
         .rental-calendar__title { min-width: 9.5rem; text-align: center; font-size: 1.125rem; font-weight: 600; }
         .rental-calendar__legend { display: flex; flex-wrap: wrap; gap: .375rem 1rem; font-size: .8125rem; color: var(--gray-600); }
         .rental-calendar__legend li { display: flex; align-items: center; gap: .375rem; }

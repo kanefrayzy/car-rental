@@ -16,8 +16,8 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Values the owner changes without a developer (user, 2026-10-16): the deposit for new
- * requests and the Instagram link. The website picks them up within a minute or two.
+ * Values the owner changes without a developer (user, 2026-10-16): the Instagram link. The
+ * deposit was here until 2026-12-01; each car has its own since (Cars). The website picks them up within a minute or two.
  */
 class Settings extends Page
 {
@@ -30,7 +30,6 @@ class Settings extends Page
     public function mount(): void
     {
         $this->form->fill([
-            'deposit_usd' => SiteSettings::depositUsd(),
             'instagram_url' => SiteSettings::instagramUrl(),
         ]);
     }
@@ -41,20 +40,8 @@ class Settings extends Page
             ->statePath('data')
             ->components([
                 Section::make('Deposit')
-                    ->description(fn (): string => (config('rental.deposit.mode') === 'hold'
-                        ? 'A hold on the customer’s card: the card is saved with the request, the amount is held '.config('rental.deposit.hold_hours_before_pickup').' hours before pick-up and released after the return. Nothing is charged unless you capture it.'
-                        : 'Charged by card when a customer sends a request, refundable.')
-                        .' Requests already sent keep the deposit they were made with. The website shows the new amount within a minute or two.')
-                    ->schema([
-                        TextInput::make('deposit_usd')
-                            ->label('Deposit')
-                            ->prefix('$')
-                            ->integer()
-                            // Stripe does not charge less than $0.50.
-                            ->minValue(1)
-                            ->maxValue(100000)
-                            ->required(),
-                    ]),
+                    ->description('Each car has its own deposit now: open Cars and edit the car.')
+                    ->schema([]),
                 Section::make('Instagram')
                     ->description('Shown in the footer and on the contact page. Leave it empty to hide it.')
                     ->schema([
@@ -87,7 +74,7 @@ class Settings extends Page
     {
         $state = $this->form->getState();
 
-        SiteSettings::save((int) $state['deposit_usd'], $state['instagram_url'] ?? null);
+        SiteSettings::save($state['instagram_url'] ?? null);
 
         Notification::make()
             ->title('Saved')

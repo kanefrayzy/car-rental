@@ -46,7 +46,7 @@ export function BlogIndex({ posts, page, pageCount }: { posts: BlogPostSummary[]
             <div className="mt-8 max-w-[40rem] rounded-card border border-line bg-card p-6 shadow-card xl:mt-10 xl:p-8">
               <h2 className="font-display text-lg font-bold text-ink">The first posts are on their way</h2>
               <p className="mt-2 text-sm leading-relaxed text-muted">
-                Until then, see what the car is booked for most, or ask us anything about your date.
+                Until then, see what our cars are booked for most, or ask us anything about your date.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href="/services" className={buttonClasses({ variant: "primary", size: "md" })}>

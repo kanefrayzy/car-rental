@@ -1,4 +1,4 @@
-import { CLARITY_ID, clarityEvent, setClarityConsent } from "./clarity";
+import { CLARITY_ID, clarityEvent, clarityTag, setClarityConsent } from "./clarity";
 
 /**
  * Google Analytics 4. The measurement ID is compiled in (NEXT_PUBLIC_GA_ID, from deploy/.env);
@@ -160,4 +160,16 @@ export function trackOnce(key: string, event: AnalyticsEvent, params: Params = {
     // Storage blocked: count it anyway.
   }
   track(event, params);
+}
+
+/**
+ * A parameter on every later event of this page, GA4's own included (form_start of the booking
+ * form, which enhanced measurement sends): the car on /book (2026-12-01). `null` takes it off
+ * again when the page is left. Clarity gets it as a tag of the session.
+ */
+export function setPageContext(params: Record<string, string | null>) {
+  if (analyticsOptedOut()) return;
+  for (const [key, value] of Object.entries(params)) if (value) clarityTag(key, value);
+  if (!GA_ID || !window.gtag) return;
+  window.gtag("set", params);
 }

@@ -10,7 +10,6 @@ use App\Mail\BookingRequestReceived;
 use App\Models\Booking;
 use App\Models\Car;
 use App\Services\AvailabilityService;
-use App\Support\SiteSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -50,8 +49,12 @@ class BookingController extends Controller
                 'total_usd' => $quote['totalUsd'],
                 'tax_rate' => $quote['taxRate'],
                 'tax_usd' => $quote['taxUsd'],
-                'deposit_usd' => SiteSettings::depositUsd(),
+                // Each car has its own deposit and terms (2026-12-01); the booking keeps them.
+                'deposit_usd' => $car->deposit_usd,
                 'deposit_mode' => config('rental.deposit.mode'),
+                'miles_per_day' => $car->miles_per_day,
+                'extra_mile_usd' => $car->extra_mile_usd,
+                'late_fee_per_hour_usd' => $car->late_fee_per_hour_usd,
                 'name' => trim(preg_replace('/\s+/', ' ', $request->validated('name'))),
                 'phone' => $request->normalizedPhone(),
                 'email' => strtolower(trim($request->validated('email'))),

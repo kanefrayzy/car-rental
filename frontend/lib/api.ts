@@ -44,6 +44,10 @@ export type AvailabilityResult = {
   days: number;
   pricePerDay: number;
   totalUsd: number;
+  /** The car's own deposit and mileage (2026-12-01). */
+  depositUsd?: number;
+  milesPerDay?: number | null;
+  extraMileUsd?: number | null;
 };
 
 export type BookingRequest = AvailabilityRequest & {
@@ -91,6 +95,12 @@ export type BookingDetails = {
   email: string;
   carSlug: string;
   carName: string;
+  /** The short name and a photo (2026-12-01), for a car the site's config does not know. */
+  carShortName?: string;
+  carImage?: string | null;
+  /** The mileage the booking was made with. */
+  milesPerDay?: number | null;
+  extraMileUsd?: number | null;
   pickupDate: IsoDate;
   pickupTime: TimeSlot;
   returnDate: IsoDate;
@@ -276,14 +286,18 @@ async function mockAvailability(request: AvailabilityRequest, signal?: AbortSign
   if (!car) throw new ApiError("We couldn’t find that car.", 422);
 
   const days = billedDays(request.pickupDate, request.pickupTime, request.returnDate, request.returnTime);
-  const overlapsBooking = MOCK_BOOKED_RANGES.some(
-    ([from, to]) => request.pickupDate <= to && request.returnDate >= from,
-  );
+  // The sample bookings are the first car's: each car has its own dates.
+  const overlapsBooking =
+    car.slug === cars[0].slug &&
+    MOCK_BOOKED_RANGES.some(([from, to]) => request.pickupDate <= to && request.returnDate >= from);
   return {
     available: !overlapsBooking,
     days,
     pricePerDay: car.pricePerDay,
     totalUsd: days * car.pricePerDay,
+    depositUsd: car.depositUsd,
+    milesPerDay: car.milesPerDay,
+    extraMileUsd: car.extraMileUsd,
   };
 }
 
@@ -337,6 +351,10 @@ function mockBookingDetails(link: BookingLink): BookingDetails {
     email: saved?.email ?? "you@example.com",
     carSlug: car.slug,
     carName: car.fullName,
+    carShortName: car.name,
+    carImage: car.gallery[0]?.src ?? null,
+    milesPerDay: car.milesPerDay,
+    extraMileUsd: car.extraMileUsd,
     pickupDate,
     pickupTime,
     returnDate,
@@ -352,7 +370,7 @@ function mockBookingDetails(link: BookingLink): BookingDetails {
     taxUsd,
     acceptsUploads: true,
     documents: saved?.documents ?? { license: false, insurance: false },
-    depositUsd: depositDefaults.amountUsd,
+    depositUsd: car.depositUsd,
     depositMode: depositDefaults.mode,
     awaitingDeposit: true,
     depositPaid: false,
@@ -416,7 +434,7 @@ export async function submitBookingRequest(data: BookingRequest): Promise<Bookin
     return {
       bookingId,
       status: "pending_deposit",
-      depositUsd: depositDefaults.amountUsd,
+      depositUsd: (cars.find((item) => item.slug === carSlug) ?? cars[0]).depositUsd,
       depositMode: depositDefaults.mode,
       link: { bookingId, expires: "0", signature: "mock" },
     };

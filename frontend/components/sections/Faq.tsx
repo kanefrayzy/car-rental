@@ -2,7 +2,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { ChevronDownIcon } from "@/components/ui/icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { faqFor } from "@/config/content";
-import { getSiteSettings } from "@/lib/catalog";
+import { getCars, getSiteSettings } from "@/lib/catalog";
 
 // Native <details name="faq">: one open at a time, keyboard and screen-reader support
 // for free, and no client JavaScript. The open/close transition is in globals.css.
@@ -21,8 +21,8 @@ export async function Faq({
   title?: string;
   id?: string;
 }) {
-  const { depositUsd, depositMode } = await getSiteSettings();
-  const all = faqFor(depositUsd, depositMode);
+  const [cars, { depositMode }] = await Promise.all([getCars(), getSiteSettings()]);
+  const all = faqFor(cars, depositMode);
   const items = [...extra, ...(questions ? all.filter((item) => questions.includes(item.question)) : all)];
 
   return (

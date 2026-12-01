@@ -8,16 +8,16 @@ import { HowItWorks } from "@/components/sections/HowItWorks";
 import { Occasions } from "@/components/sections/Occasions";
 import { Location } from "@/components/sections/Location";
 import { Requirements } from "@/components/sections/Requirements";
-import { TheCar } from "@/components/sections/TheCar";
+import { OurCars } from "@/components/sections/OurCars";
 import { BusinessJsonLd } from "@/components/seo/BusinessJsonLd";
-import { charger } from "@/config/cars";
+import { cars, charger } from "@/config/cars";
 import { site } from "@/config/site";
 import { pageMetadata, siteVerification } from "@/lib/seo";
 
 export const metadata: Metadata = {
   ...pageMetadata({
     title: `Exotic Car Rental in ${site.location.city}, ${site.location.region}`,
-    description: `Rent a ${charger.horsepower} hp Dodge Charger SRT Hellcat Widebody in ${site.location.city}, NY. Pickup or delivery across Long Island. Check your dates and book online.`,
+    description: `Rent the ${charger.horsepower} hp Dodge Charger Hellcat Widebody or the ${cars[1].name} in ${site.location.city}, NY. Pickup or delivery across Long Island. Book online.`,
     path: "/",
   }),
   verification: siteVerification,
@@ -30,7 +30,7 @@ export default function Home() {
       <BusinessJsonLd />
       <main id="top" className="flex-1">
         <Hero />
-        <TheCar />
+        <OurCars />
         <Occasions />
         <HowItWorks />
         <Requirements />

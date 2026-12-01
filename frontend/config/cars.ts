@@ -1,4 +1,7 @@
-export type SpecIcon = "horsepower" | "acceleration" | "topSpeed" | "seats";
+import { site } from "./site";
+import { rentalTerms } from "./terms";
+
+export type SpecIcon = "horsepower" | "acceleration" | "topSpeed" | "seats" | "engine" | "drivetrain" | "transmission";
 
 export type CarSpec = {
   icon: SpecIcon;
@@ -14,26 +17,45 @@ export type CarImage = {
   alt: string;
 };
 
+export type CarDetail = { label: string; value: string };
+
 export type Car = {
+  /** The booking address (/book/<slug>) and what the API knows the car by. Never changes. */
   slug: string;
+  /** The car's page: /<pageSlug>/rental. */
+  pageSlug: string;
   /** Short name for headings and cards. */
   name: string;
   /** Full model designation for alt text, metadata and booking summaries. */
   fullName: string;
+  year?: number;
   category: string;
+  /** A short paragraph for the car's page. Facts only. */
+  description: string;
   pricePerDay: number;
   currency: "USD";
+  /** The refundable hold for this car (2026-12-01: each car has its own). */
+  depositUsd: number;
+  milesPerDay: number;
+  extraMileUsd: number;
+  lateFeePerHourUsd: number;
+  minAge: number;
+  /** What the driver's own insurance must cover. */
+  insurance: string;
   /** The four figures shown in the spec grid, in display order. */
   specs: CarSpec[];
-  /** Not in the spec grid (the mockup has four slots); used in descriptions. */
-  torque: string;
-  /** First image is the default main gallery image. */
+  /** The facts table on the car's page. */
+  details: CarDetail[];
+  /** What stands out, one line each. */
+  highlights: string[];
+  /** First image is the default main gallery image and the card photo. */
   gallery: CarImage[];
 };
 
 /**
  * The car is a 2023 Dodge Charger SRT Hellcat Widebody Jailbreak.
- * To switch engine variant, change CHARGER_TRIM below; every spec and the full name follow.
+ * To switch engine variant, change CHARGER_TRIM below; every spec and the full name follow
+ * (and change the Hellcat in /backend/database/seeders/CarSeeder.php, which the API serves).
  * The redeye figures are PLACEHOLDER and must be checked before they are used.
  */
 const chargerTrims = {
@@ -55,27 +77,70 @@ const chargerTrims = {
 
 const CHARGER_TRIM: keyof typeof chargerTrims = "hellcat";
 
-/** The figures of the trim in use, for copy outside the spec grid (page descriptions). */
+/** The figures of the trim in use, for the Hellcat's own copy (area and service pages). */
 export const charger = chargerTrims[CHARGER_TRIM];
 
 /**
- * The fleet. Add a second car by appending to this array; the homepage renders from it.
+ * The Hellcat's terms beyond price, miles and deposit: the extra mile fee and the minimum age
+ * (client, 2026-10-14), the late return fee (2026-10-20) and the insurance rule. Every car of
+ * the fleet uses them unless the owner sets others (user, 2026-12-01: the BMW the same).
+ * The insurance wording itself is still TODO in config/terms.ts (rentalTerms.driver).
+ */
+const hellcatTerms = {
+  extraMileUsd: site.booking.extraMileUsd,
+  lateFeePerHourUsd: rentalTerms.lateReturn.perHourUsd,
+  minAge: site.booking.minDriverAge,
+  insurance: "Full coverage that extends to a rental car",
+};
+
+/**
+ * The fleet as the site knows it without the API: the cars the site started with. Since
+ * 2026-12-01 the site takes the fleet from the API (lib/catalog.ts, GET /api/cars), where the
+ * owner adds and edits cars in the admin panel; this list is the fallback while the API cannot
+ * be reached (the Docker build, an outage) and the mock API's data. The API's seeder
+ * (/backend/database/seeders/CarSeeder.php) has the same two cars: change both together.
  */
 export const cars: Car[] = [
   {
     slug: "dodge-charger-widebody",
+    // The Hellcat's page is /hellcat/rental (user, 2026-12-01: the address ads were meant for).
+    pageSlug: "hellcat",
     name: "Dodge Charger Widebody",
     fullName: `2023 Dodge Charger ${charger.designation}`,
+    year: 2023,
     category: "American Muscle",
+    description: `A 2023 Dodge Charger ${charger.designation} in silver with a satin black hood, a black roof and red leather inside. ${charger.horsepower} horsepower and ${charger.torque} of torque, 0 to 60 mph in ${charger.zeroToSixty.replace(" s", " seconds")} and a ${charger.topSpeed} top speed, with room for five.`,
     pricePerDay: 499,
     currency: "USD",
+    // Confirmed by the client: $499, 110 miles, $3 a mile, 21+ (2026-10-14); $50 an hour late
+    // (2026-10-20); the $500 hold (owner, 2026-11-10).
+    depositUsd: 500,
+    milesPerDay: site.booking.includedMilesPerDay,
+    ...hellcatTerms,
     specs: [
       { icon: "horsepower", value: `${charger.horsepower} HP`, label: "Horsepower" },
       { icon: "acceleration", value: charger.zeroToSixty, label: "0–60 mph" },
       { icon: "topSpeed", value: charger.topSpeed, label: "Top speed" },
       { icon: "seats", value: "5 seats", label: "Seating" },
     ],
-    torque: charger.torque,
+    details: [
+      { label: "Year", value: "2023" },
+      { label: "Horsepower", value: `${charger.horsepower} hp` },
+      { label: "Torque", value: charger.torque },
+      { label: "0 to 60 mph", value: charger.zeroToSixty },
+      { label: "Top speed", value: charger.topSpeed },
+      { label: "Drivetrain", value: "Rear-wheel drive" },
+      { label: "Exterior", value: "Silver, satin black hood, black roof" },
+      { label: "Interior", value: "Red leather" },
+      { label: "Seats", value: "5" },
+    ],
+    highlights: [
+      "Widebody fender flares",
+      "Satin black wheels and red brake calipers",
+      "Smoked headlights",
+      "Red perforated leather seats",
+      "Flat-bottom SRT steering wheel",
+    ],
     // Real photos of the car (client, 2026-10-13 and 2026-10-27), cropped by scripts/images.mjs
     // from /design/car. Daylight photos first, then sunset and dusk (user, 2026-10-27: "яркие
     // картинки поставь первыми"). The gallery opens on the whole car from the front left: not a
@@ -119,4 +184,76 @@ export const cars: Car[] = [
       },
     ],
   },
+  {
+    // 2024 BMW 330i xDrive (owner, 2026-12-01: $125 a day + tax, 150 miles a day, $300 hold; the
+    // extra mile fee, late fee, minimum age, insurance and delivery are the Hellcat's).
+    // Facts only from the dealer's listing (design/car/bmw-330i/listing-facts.md), which gives
+    // no horsepower or acceleration figures, so none are shown. Photos: the listing's, which
+    // the owner says are his (design/car/bmw-330i/manifest.json).
+    slug: "bmw-330i",
+    pageSlug: "bmw-330i",
+    name: "BMW 330i xDrive",
+    fullName: "2024 BMW 330i xDrive",
+    year: 2024,
+    category: "Sport Sedan",
+    description:
+      "A 2024 BMW 330i xDrive in Black Sapphire Metallic with a Tacora Red interior. It has the M Sport Package with M Sport brakes and red calipers, 19-inch Jet Black M wheels and Shadowline trim, a 2.0-liter turbocharged four-cylinder, an 8-speed Sport automatic and full-time all-wheel drive. Five seats, a power moonroof and a heated steering wheel.",
+    pricePerDay: 125,
+    currency: "USD",
+    depositUsd: 300,
+    milesPerDay: 150,
+    // Everything else as the Hellcat (user, 2026-12-01).
+    ...hellcatTerms,
+    specs: [
+      { icon: "engine", value: "2.0L turbo", label: "Engine" },
+      { icon: "drivetrain", value: "AWD", label: "Drivetrain" },
+      { icon: "transmission", value: "8-speed", label: "Automatic" },
+      { icon: "seats", value: "5 seats", label: "Seating" },
+    ],
+    details: [
+      { label: "Year", value: "2024" },
+      { label: "Body", value: "4-door sedan" },
+      { label: "Engine", value: "2.0L turbocharged 4-cylinder" },
+      { label: "Transmission", value: "8-speed Sport automatic" },
+      { label: "Drivetrain", value: "Full-time all-wheel drive (xDrive)" },
+      { label: "Exterior", value: "Black Sapphire Metallic" },
+      { label: "Interior", value: "Tacora Red" },
+      { label: "Seats", value: "5" },
+      { label: "Fuel economy", value: "24 city / 33 highway mpg (EPA estimate)" },
+    ],
+    highlights: [
+      "M Sport Package and M Sport Package Pro",
+      "M Sport brakes with red calipers",
+      "19-inch M Double-Spoke Jet Black wheels",
+      "Shadowline trim and black mirror caps",
+      "Power moonroof",
+      "Heated steering wheel and heated seats",
+      "Apple CarPlay and Android Auto",
+      "Navigation and wireless charging",
+    ],
+    gallery: [
+      ["front-left", "Black Sapphire BMW 330i xDrive from the front left, LED headlights on"],
+      ["side", "Side profile of the black BMW 330i with Jet Black M wheels and red brake calipers"],
+      ["rear-three-quarter", "Rear three-quarter view of the BMW 330i with its tail lights on"],
+      ["dashboard", "Dashboard of the BMW 330i: M steering wheel, curved display, Tacora Red seats"],
+      ["front-seats", "Tacora Red front sport seats through the open driver's door"],
+      ["rear-seats", "Tacora Red rear bench seen through the open rear door"],
+      ["front", "The BMW 330i head on, black kidney grille and LED headlights"],
+      ["rear", "The BMW 330i from behind, with two exhaust tips"],
+      ["wheel", "19-inch Jet Black M wheel with a red M Sport brake caliper"],
+      ["headlight", "Full LED headlight of the BMW 330i"],
+      ["moonroof", "Power moonroof above the Tacora Red seats"],
+      ["trunk", "Open trunk of the BMW 330i"],
+    ].map(([name, alt]) => ({
+      src: `/images/gallery/bmw-330i-${name}.webp`,
+      zoom: `/images/gallery/full/bmw-330i-${name}.webp`,
+      alt,
+    })),
+  },
 ];
+
+/** The car's page on the site. */
+export const carPath = (car: Pick<Car, "pageSlug">) => `/${car.pageSlug}/rental`;
+
+/** The booking page with this car chosen. */
+export const bookPath = (car: Pick<Car, "slug">) => `/book?car=${car.slug}`;

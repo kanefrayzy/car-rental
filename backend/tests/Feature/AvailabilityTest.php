@@ -33,6 +33,9 @@ class AvailabilityTest extends TestCase
         $this->check()->assertOk()->assertExactJson([
             'available' => true,
             'days' => 3,
+            'depositUsd' => 500,
+            'milesPerDay' => 110,
+            'extraMileUsd' => 3,
             'pricePerDay' => 450,
             'totalUsd' => 1350,
             'taxRate' => 8.625,

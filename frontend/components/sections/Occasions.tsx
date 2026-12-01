@@ -16,7 +16,7 @@ export function Occasions() {
         <div>
           <SectionHeading id="occasions-title">Occasions</SectionHeading>
           <p className="mt-2 max-w-[30rem] text-[0.9375rem] leading-relaxed text-muted">
-            The car for the day you want to remember. Pick the occasion when you book.
+            A car for the day you want to remember. Pick the occasion when you book.
           </p>
         </div>
         <Link href="/services" className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-deep hover:underline">

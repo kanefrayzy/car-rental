@@ -10,12 +10,14 @@ use App\Models\Setting;
  */
 class SiteSettings
 {
-    /** The deposit a new request asks for, in whole dollars. Requests already sent keep theirs. */
+    /**
+     * The deposit a new car starts with in the admin panel, in whole dollars. Since 2026-12-01
+     * each car has its own deposit (cars.deposit_usd), which is what a request is charged; the
+     * old Settings value was moved to the Hellcat by the migration of that day.
+     */
     public static function depositUsd(): int
     {
-        $value = Setting::find('deposit_usd')?->value;
-
-        return $value !== null ? (int) $value : (int) config('rental.deposit.amount_usd');
+        return (int) config('rental.deposit.amount_usd');
     }
 
     /** The business's Instagram page, or null to hide it on the site. */
@@ -24,9 +26,8 @@ class SiteSettings
         return Setting::find('instagram_url')?->value ?: null;
     }
 
-    public static function save(int $depositUsd, ?string $instagramUrl): void
+    public static function save(?string $instagramUrl): void
     {
-        Setting::updateOrCreate(['key' => 'deposit_usd'], ['value' => (string) $depositUsd]);
         Setting::updateOrCreate(['key' => 'instagram_url'], ['value' => $instagramUrl ?: null]);
     }
 }

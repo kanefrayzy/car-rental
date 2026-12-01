@@ -2,10 +2,11 @@ import Link from "next/link";
 import { MailIcon, PhoneIcon, StarIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
 import { SocialLinks } from "@/components/ui/SocialLinks";
+import { carPath } from "@/config/cars";
 import { areas } from "@/config/locations";
 import { services } from "@/config/services";
 import { legalLinks, nav, site } from "@/config/site";
-import { getSiteSettings } from "@/lib/catalog";
+import { getCars, getSiteSettings } from "@/lib/catalog";
 
 // Fixed at build time (see next.config.ts): reading the clock during render would
 // make the page dynamic.
@@ -17,7 +18,8 @@ export async function Footer() {
   // Not needed for the content: awaiting the cached settings makes the footer its own chunk of
   // the streamed HTML, so the page above it (with the hero image) is parsed first. With a plain
   // sync footer, mobile Lighthouse LCP went from 2.48 s to 2.55 s (measured 2026-10-23).
-  await getSiteSettings();
+  // The cars come from the same cache (and since 2026-12-01 the footer lists them).
+  const [fleet] = await Promise.all([getCars(), getSiteSettings()]);
   const { city, state, region } = site.location;
   const link = "transition-colors hover:text-brand-deep";
 
@@ -81,6 +83,13 @@ export async function Footer() {
             for search engines and visitors. */}
         <div className="border-b border-line">
           {[
+            // The cars' own pages (2026-12-01), from the API like the rest of the fleet.
+            {
+              id: "footer-fleet",
+              title: "Fleet",
+              href: "/fleet",
+              links: fleet.map((car) => ({ label: car.name, href: carPath(car) })),
+            },
             {
               id: "footer-services",
               title: "Services",

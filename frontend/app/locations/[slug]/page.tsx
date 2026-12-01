@@ -7,12 +7,12 @@ import { AreaCards } from "@/components/sections/AreaCards";
 import { CtaBanner } from "@/components/sections/CtaBanner";
 import { Faq } from "@/components/sections/Faq";
 import { ServiceLinks } from "@/components/sections/ServiceLinks";
-import { TheCar } from "@/components/sections/TheCar";
+import { FeaturedCar } from "@/components/sections/FeaturedCar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { ArrowRightIcon } from "@/components/ui/icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { areas, findArea } from "@/config/locations";
-import { getCars } from "@/lib/catalog";
+import { getFeaturedCar } from "@/lib/catalog";
 import { absoluteUrl, businessRef, pageMetadata } from "@/lib/seo";
 
 // One page per area in config/locations.ts, built at deploy time.
@@ -35,7 +35,7 @@ export default async function AreaPage({ params }: PageProps<"/locations/[slug]"
   if (!area) notFound();
 
   const path = `/locations/${area.slug}`;
-  const [car] = await getCars();
+  const car = (await getFeaturedCar())!;
   const nearby = area.nearby.map((slug) => findArea(slug)!);
 
   return (
@@ -107,7 +107,7 @@ export default async function AreaPage({ params }: PageProps<"/locations/[slug]"
         </div>
       </section>
 
-      <TheCar />
+      <FeaturedCar />
 
       <section aria-labelledby="area-services-title" className="container-site pt-10 xl:pt-12">
         <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-2">

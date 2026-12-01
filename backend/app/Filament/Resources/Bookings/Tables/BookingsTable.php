@@ -20,9 +20,15 @@ class BookingsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('car'))
             ->defaultSort('created_at', 'desc')
             ->columns(self::columns())
             ->filters([
+                // The fleet (2026-12-01): one car's bookings at a time.
+                SelectFilter::make('car')
+                    ->relationship('car', 'name', fn (Builder $query) => $query->fleetOrder())
+                    ->multiple()
+                    ->preload(),
                 SelectFilter::make('status')
                     ->options(BookingStatus::class)
                     ->multiple(),
@@ -77,7 +83,7 @@ class BookingsTable
                 ->state(fn (Booking $record): string => $record->name)
                 ->weight('medium')
                 ->wrap()
-                ->description(fn (Booking $record): string => self::dates($record)
+                ->description(fn (Booking $record): string => $record->car->name.' · '.self::dates($record)
                     .($record->occasion ? ' · '.$record->occasionLabel() : '')
                     .' · '.self::statusText($record)),
             TextColumn::make('status')
@@ -90,6 +96,10 @@ class BookingsTable
                 ->searchable(['name', 'email', 'phone', 'public_id'])
                 ->weight('medium')
                 ->description(fn (Booking $record): string => $record->displayPhone()),
+            TextColumn::make('car.name')
+                ->label('Car')
+                ->visibleFrom('md')
+                ->wrap(),
             TextColumn::make('pickup_date')
                 ->label('Dates')
                 ->visibleFrom('md')

@@ -77,6 +77,11 @@ export function clarityEvent(name: string) {
   if (CLARITY_EVENTS.has(name)) clarity("event", name);
 }
 
+/** A custom tag on the session (the car chosen on /book, 2026-12-01), for filtering recordings. */
+export function clarityTag(key: string, value: string) {
+  clarity("set", key, value);
+}
+
 /**
  * A visit from a Google ad (gclid, or the iOS gbraid/wbraid, or utm_source=google with
  * utm_medium=cpc): tagged once per browser session, so recordings can be filtered by it.

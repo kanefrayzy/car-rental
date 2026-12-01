@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ContentPage } from "@/components/layout/ContentPage";
+import { FleetTermsTable } from "@/components/sections/CarTerms";
+import { perCar } from "@/config/content";
 import { site } from "@/config/site";
 import { depositDefaults, rentalTerms, usd } from "@/config/terms";
 import { getCars, getSiteSettings } from "@/lib/catalog";
@@ -8,7 +10,7 @@ import { formatTime } from "@/lib/time";
 
 export const metadata: Metadata = pageMetadata({
   title: "Rental Terms: Deposit, Mileage and Fees",
-  description: `Driver requirements, deposit, mileage, delivery and fees for renting the Dodge Charger Hellcat Widebody from ${site.name} in ${site.location.city}, NY.`,
+  description: `Driver requirements, deposit, mileage, delivery and fees for renting a car from ${site.name} in ${site.location.city}, NY, with each car's own terms.`,
   path: "/rental-terms",
 });
 
@@ -21,40 +23,47 @@ const plural = (count: number, word: string) => `${count} ${word}${count === 1 ?
  * (backend App\Services\DepositHolds); a late cancellation fee and charges the hold does not
  * cover go to the saved card. Before that it was charged with the request and refunded (the
  * "charge" branches below, still used if the API's mode is switched back). The rental is
- * paid from the approval email before pickup. Every number comes from config: site.booking (confirmed by the client) and config/terms.ts (templates,
- * tagged TODO until the client confirms them). The price can come from the API (lib/catalog.ts).
+ * paid from the approval email before pickup. The terms that differ between cars (price, miles,
+ * extra miles, deposit, late return, age, insurance; 2026-12-01) come from each car (the admin
+ * panel, through lib/catalog.ts) and are in the table; the rest from site.booking (confirmed by
+ * the client) and config/terms.ts (templates, tagged TODO until the client confirms them).
  */
 export default async function RentalTermsPage() {
   const { booking, location } = site;
   const t = rentalTerms;
-  const [[car], { depositUsd, depositMode }] = await Promise.all([getCars(), getSiteSettings()]);
+  const [cars, { depositMode }] = await Promise.all([getCars(), getSiteSettings()]);
   const hold = depositMode === "hold";
   const lateFee =
     t.cancellation.lateCancellationFeeDays === 1 ? "one rental day" : plural(t.cancellation.lateCancellationFeeDays, "rental day");
 
   return (
     <ContentPage title="Rental Terms" path="/rental-terms" intro="The short version of how renting works.">
+      <h2>Each car’s terms</h2>
+      <p>
+        Price, miles, deposit and some fees depend on the car. Everything else on this page is the same for every car.
+      </p>
+      <div className="my-5">
+        <FleetTermsTable cars={cars} depositMode={depositMode} />
+      </div>
+
       <h2>Driver requirements</h2>
       <ul>
-        <li>At least {t.driver.minAge} years old.</li>
+        <li>At least {perCar(cars, (car) => String(car.minAge))} years old.</li>
         <li>A valid driver’s license.</li>
-        <li>Your own {t.driver.insurance} insurance that extends to a rental car.</li>
+        <li>Your own insurance: {perCar(cars, (car) => car.insurance.toLowerCase())}.</li>
         <li>A credit card in the driver’s name.</li>
       </ul>
 
       <h2>Rental and mileage</h2>
       <ul>
-        <li>
-          The {car.fullName} is {usd(car.pricePerDay)} per day, plus {t.taxRatePercent}% tax.
-        </li>
+        <li>Each car has its own daily price (see the table), plus {t.taxRatePercent}% tax.</li>
         <li>
           A rental day is 24 hours from your pick-up time; a part of a day counts as a full day. Pick-up and return
           are between {formatTime(booking.hours.open)} and {formatTime(booking.hours.close)}, New York time.
         </li>
         <li>Minimum rental: {plural(booking.minRentalDays, "day")}.</li>
         <li>
-          {booking.includedMilesPerDay} miles per day included, then {usd(booking.extraMileUsd)} for each extra
-          mile.
+          Each car includes its own miles per day (see the table); each extra mile is charged at that car’s rate.
         </li>
         <li>
           Delivery is free within {booking.delivery.freeRadiusMiles} miles of {location.city}; farther drop-offs
@@ -66,8 +75,8 @@ export default async function RentalTermsPage() {
       {hold ? (
         <ul>
           <li>
-            A {usd(depositUsd)} refundable hold on your card. It is a hold, not a charge: nothing is taken unless
-            something is owed under these terms.
+            A refundable hold on your card: {perCar(cars, (car) => usd(car.depositUsd))}. It is a hold, not a charge:
+            nothing is taken unless something is owed under these terms.
           </li>
           <li>
             You save your card when you request the booking. Nothing is charged then. Saving it locks your dates; until
@@ -93,8 +102,8 @@ export default async function RentalTermsPage() {
       ) : (
         <ul>
           <li>
-            {usd(depositUsd)}, paid by card when you request the booking. It is charged, not held on your card. Until it
-            is paid, your dates are held for {plural(booking.holdHours, "hour")}.
+            {perCar(cars, (car) => usd(car.depositUsd))}, paid by card when you request the booking. It is charged, not
+            held on your card. Until it is paid, your dates are held for {plural(booking.holdHours, "hour")}.
           </li>
           <li>
             We refund it after the car is returned, minus any of the charges below. Refunds take 5 to 10 business days
@@ -143,11 +152,11 @@ export default async function RentalTermsPage() {
       )}
       <ul>
         <li>
-          Extra miles: {usd(booking.extraMileUsd)} per mile over {booking.includedMilesPerDay} miles per day.
+          Extra miles: {perCar(cars, (car) => `${usd(car.extraMileUsd)} per mile over ${car.milesPerDay} miles per day`)}.
         </li>
         <li>
-          Late return: {usd(t.lateReturn.perHourUsd)} per hour; more than {t.lateReturn.fullDayAfterHours} hours
-          late counts as a full day.
+          Late return: {perCar(cars, (car) => usd(car.lateFeePerHourUsd))} per hour; more than{" "}
+          {t.lateReturn.fullDayAfterHours} hours late counts as a full day.
         </li>
         <li>
           Fuel: return the car with the same fuel level, or pay {usd(t.fuelPerGallonUsd)} per missing gallon.

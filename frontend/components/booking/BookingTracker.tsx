@@ -106,7 +106,7 @@ export function BookingTracker() {
   // Counted once the booking is loaded, with the amount.
   useEffect(() => {
     if (!details || !link || !returnedPayment) return;
-    trackPayment(link.bookingId, returnedPayment, returnedPayment === "rental" ? details.rentalTotalUsd : details.depositUsd);
+    trackPayment(link.bookingId, returnedPayment, returnedPayment === "rental" ? details.rentalTotalUsd : details.depositUsd, details.carSlug);
   }, [details, link, returnedPayment]);
 
   const paidNow = (kind: PaymentKind) => {
@@ -128,7 +128,10 @@ export function BookingTracker() {
   }
   if (!details || !link) return <TrackerSkeleton />;
 
-  const car = cars.find((item) => item.slug === details.carSlug) ?? cars[0];
+  const known = cars.find((item) => item.slug === details.carSlug);
+  const carName = known?.name ?? details.carShortName ?? details.carName;
+  const carPhoto =
+    known?.gallery.find((image) => image.src.includes("front-three-quarter"))?.src ?? known?.gallery[0]?.src ?? details.carImage ?? cars[0].gallery[0].src;
   const cancelled = details.status === "cancelled";
   // The deposit: a hold on a saved card (since 2026-11-10), or the old charge.
   const hold = details.depositMode === "hold";
@@ -241,7 +244,7 @@ export function BookingTracker() {
                 : "Anything you paid by card goes back to the same card; banks usually show it within 5 to 10 business days."}
               Want to pick new dates?
             </p>
-            <Link href={`/book/${car.slug}`} className="mt-4 inline-block font-medium text-brand-deep hover:underline">
+            <Link href={`/book/${details.carSlug}`} className="mt-4 inline-block font-medium text-brand-deep hover:underline">
               Book again
             </Link>
           </section>
@@ -264,6 +267,7 @@ export function BookingTracker() {
                   <div className="mt-4 rounded-btn-lg border border-line-strong p-4 sm:p-5">
                     <DepositPayment
                       bookingId={details.bookingId}
+                      carSlug={details.carSlug}
                       amountUsd={details.depositUsd}
                       kind={holdAction ? "hold" : "card"}
                       onPaid={() => paidNow(holdAction ? "hold" : "card")}
@@ -292,6 +296,7 @@ export function BookingTracker() {
                   <div className="mt-4 rounded-btn-lg border border-line-strong p-4 sm:p-5">
                     <DepositPayment
                       bookingId={details.bookingId}
+                      carSlug={details.carSlug}
                       amountUsd={details.depositUsd}
                       onPaid={() => paidNow("deposit")}
                     />
@@ -355,6 +360,7 @@ export function BookingTracker() {
                 <div className="mt-4 rounded-btn-lg border border-line-strong p-4 sm:p-5">
                   <DepositPayment
                     bookingId={details.bookingId}
+                    carSlug={details.carSlug}
                     amountUsd={details.rentalTotalUsd}
                     kind="rental"
                     onPaid={() => paidNow("rental")}
@@ -376,7 +382,7 @@ export function BookingTracker() {
           <div className="overflow-hidden rounded-card border border-line bg-card shadow-card">
             <div className="relative aspect-[16/9] bg-surface">
               <Image
-                src={car.gallery.find((image) => image.src.includes("three-quarter"))?.src ?? car.gallery[0].src}
+                src={carPhoto}
                 alt=""
                 fill
                 sizes="(min-width: 80rem) 25rem, (min-width: 64rem) 22rem, 100vw"
@@ -384,7 +390,7 @@ export function BookingTracker() {
               />
             </div>
             <div className="p-5 sm:p-6">
-              <h2 className="text-lg font-bold">{car.name}</h2>
+              <h2 className="text-lg font-bold">{carName}</h2>
               <p className="mt-0.5 text-[0.8125rem] text-muted">{details.carName}</p>
               <div className="mt-4 flex items-center gap-3 rounded-btn-lg bg-surface px-3.5 py-3 text-sm">
                 <CalendarIcon className="shrink-0 text-lg text-brand-deep" />

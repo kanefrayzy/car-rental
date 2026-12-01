@@ -41,8 +41,8 @@ const servicesJsonLd = {
 };
 
 const questions = [
-  "Can I rent the car for a photoshoot or music video?",
-  "Can I book the car for a wedding or prom?",
+  "Can I rent a car for a photoshoot or music video?",
+  "Can I book a car for a wedding or prom?",
   "Can I pick up or get delivery?",
   "What are the rental requirements?",
 ];

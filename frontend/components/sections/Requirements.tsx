@@ -1,9 +1,11 @@
 import { RequirementGlyph } from "@/components/ui/feature-icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { requirements } from "@/config/content";
-import { site } from "@/config/site";
+import { requirementsFor, youngestDriverAge } from "@/config/content";
+import { getCars } from "@/lib/catalog";
 
-export function Requirements() {
+export async function Requirements() {
+  const cars = await getCars();
+  const requirements = requirementsFor(cars);
   return (
     <section id="requirements" aria-labelledby="requirements-title" className="container-site">
       <div className="border-line pt-8 pb-6 xl:border-b xl:pt-3 xl:pb-9">
@@ -18,7 +20,7 @@ export function Requirements() {
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full border-2 border-ink text-[2rem] text-ink xl:size-[3.625rem] xl:text-[2.375rem]">
                 {item.icon === "age" ? (
                   <span className="font-display text-[0.9375rem] font-bold xl:text-lg">
-                    {site.booking.minDriverAge}+
+                    {youngestDriverAge(cars)}+
                   </span>
                 ) : (
                   <RequirementGlyph name={item.icon} />

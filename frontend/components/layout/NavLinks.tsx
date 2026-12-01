@@ -64,6 +64,8 @@ export function NavLinks() {
         const current =
           item.href === active ||
           (item.href === "/services" && active.startsWith("/services/")) ||
+          // A car's own page (/<car>/rental) and the home page's "Our Cars" light up Fleet.
+          (item.href === "/fleet" && (active.endsWith("/rental") || active === "/#the-car")) ||
           (item.href === "/blog" && (active.startsWith("/blog/") || active === "/#blog"));
         return (
           <li key={item.href} className={item.href === "/services" ? "group relative" : undefined}>
