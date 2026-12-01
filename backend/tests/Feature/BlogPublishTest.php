@@ -150,7 +150,8 @@ class BlogPublishTest extends TestCase
 
     public function test_the_least_recently_used_cover_comes_first(): void
     {
-        $keys = BlogCoverPool::keys();
+        // The Hellcat's pictures (a car's pool; the BMW's are newer and come first in the whole pool).
+        $keys = array_keys(array_filter(config('blog.cover_pool'), fn (array $cover) => $cover['car'] === 'dodge-charger-widebody'));
         // Every picture but one used, the newest post a detail shot.
         foreach ($keys as $i => $key) {
             if ($key !== 'side-wheels') {
@@ -159,7 +160,39 @@ class BlogPublishTest extends TestCase
         }
         Post::factory()->published()->create(['cover_source' => 'hood-headlight', 'published_at' => now()]);
 
-        $this->assertSame('side-wheels', BlogCoverPool::pick());
+        $this->assertSame('side-wheels', BlogCoverPool::pick('dodge-charger-widebody'));
+    }
+
+    public function test_a_post_about_one_car_gets_that_cars_cover(): void
+    {
+        $this->publish($this->article(['slug' => 'bmw-post', 'car' => 'bmw-330i']))
+            ->assertCreated()
+            ->assertJsonPath('coverCar', 'bmw-330i');
+        $this->assertStringStartsWith('bmw-', Post::sole()->cover_source);
+
+        $this->travel(13)->hours();
+        $this->publish($this->article(['slug' => 'dodge-post', 'car' => 'dodge-charger-widebody']))
+            ->assertCreated()
+            ->assertJsonPath('coverCar', 'dodge-charger-widebody');
+
+        // Every BMW picture comes round, and never the same view twice in a row.
+        $views = [];
+        for ($i = 0; $i < 4; $i++) {
+            $this->travel(13)->hours();
+            $this->publish($this->article(['slug' => "bmw-{$i}", 'car' => 'bmw-330i']))->assertCreated();
+            $views[] = BlogCoverPool::view(Post::query()->newestFirst()->value('cover_source'));
+        }
+        $this->assertSame(['bmw-330i'], Post::where('slug', 'like', 'bmw-%')->pluck('cover_source')->map(fn ($key) => BlogCoverPool::car($key))->unique()->values()->all());
+        $this->assertCount(5, Post::where('slug', 'like', 'bmw-%')->pluck('cover_source')->unique());
+        for ($i = 1; $i < count($views); $i++) {
+            $this->assertNotSame($views[$i - 1], $views[$i], 'Two BMW posts in a row with the same view: '.implode(', ', $views));
+        }
+    }
+
+    public function test_an_unknown_car_is_refused(): void
+    {
+        $this->publish($this->article(['car' => 'porsche-911']))->assertUnprocessable()->assertJsonValidationErrors('car');
+        $this->assertSame(0, Post::count());
     }
 
     public function test_changing_the_cover_by_hand_forgets_the_pool_picture(): void
@@ -176,6 +209,7 @@ class BlogPublishTest extends TestCase
         foreach (config('blog.cover_pool') as $key => $cover) {
             $this->assertFileExists(BlogCoverPool::path($key));
             $this->assertContains($cover['view'], ['front', 'rear', 'side', 'interior', 'detail'], $key);
+            $this->assertContains($cover['car'], ['dodge-charger-widebody', 'bmw-330i'], $key);
             $this->assertNotEmpty($cover['alt'], $key);
             $this->assertLessThanOrEqual(config('blog.limits.cover_alt'), mb_strlen($cover['alt']), $key);
         }

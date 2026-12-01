@@ -22,6 +22,8 @@ Open `scripts/blog-agent/topics.md`. Today's date decides:
 
 A topic is taken if a live post has its slug or covers the same question. Never write a second post on a question a live post already answers.
 
+Each topic names its car: `Car: dodge-charger-widebody`, `Car: bmw-330i` or `Car: both`. A post about one car talks about that car (its name, numbers and booking page) and is published with that `car` (step 7). A post for both, or about renting in general, names each car with its own numbers where numbers come up, links `/fleet`, and is published without `car`. A topic of your own picks one of the three the same way.
+
 ## 3. Research
 
 Anything you state that is not in the config files above (event dates, places, laws, distances, opening hours, fees, prices of other businesses) must come from a page you opened with WebFetch in this run and read yourself: official sites first (the venue, the organizer, ny.gov, nps.gov, parks.ny.gov, the county), then established local news. WebSearch only finds pages: the snippets in its results are not sources, and they often come from an earlier year. Check that a report, an event or a schedule is for this year. If a page cannot be opened, leave its facts out; do not fall back to the search snippet. Round distances and say "about". Never invent a quote, a statistic, a review or a customer story.
@@ -55,7 +57,7 @@ May not:
 - No H1 (the page shows the title). Four to seven `##` sections with specific headings; `###` only inside a section.
 - At most two tables, each with **at most two columns** (a third column falls off a phone screen). Short cells.
 - Three to six internal links, by path, only to pages that exist: `/fleet`, a car's page `/<pageSlug>/rental` (not the Dodge's, see above), `/book/<slug>` of a car (add `?occasion=wedding|prom|birthday|photoshoot|music-video|event` when it fits), `/contact` (same `?occasion=`), `/services`, `/services/<slug>` and `/locations`, `/locations/<slug>` from the config, `/rental-terms`, `/blog/<slug>` of live posts. External links only to the official sources you used.
-- End with one short paragraph that links to the booking page and `/contact`.
+- End with one short paragraph that links to the booking page (the car's `/book/<slug>`, or `/book` for both) and `/contact`.
 - Style: no em dashes, no filler openers ("In today's world", "Whether you're"), no "Here's the thing", no "not X, it's Y", no stacked adjectives, no exclamation marks, no emoji. Active voice. Vary sentence length. State facts plainly.
 - Fields: `title` (under 70 characters, no site name), `slug` (lowercase-with-hyphens, under 60 characters, the topic's slug if it has one), `excerpt` (at most 160 characters, a plain summary), `meta_title` (at most 60 characters, ends with " | Bueno Exotics"), `meta_description` (at most 155 characters).
 
@@ -77,9 +79,9 @@ curl -s -w "\n%{http_code}\n" -X POST https://buenoexoticsny.com/api/blog/publis
   --data @post.json
 ```
 
-`post.json` holds `title`, `slug`, `excerpt`, `content`, `meta_title`, `meta_description`. Do not send a cover: the server picks one from the photo pool.
+`post.json` holds `title`, `slug`, `excerpt`, `content`, `meta_title`, `meta_description`, and `car` (the slug: `dodge-charger-widebody` or `bmw-330i`) when the topic is about one car; leave `car` out for `Car: both`. Do not send a cover: the server picks one from the photo pool, a picture of that car when `car` is set, of either car when it is not.
 
-- `201`: published. The answer has `url` and `cover`.
+- `201`: published. The answer has `url`, `cover` and `coverCar` (the car on the cover).
 - `422`: fix what the errors name and send again (at most twice).
 - `409`: the slug is taken. Pick the next topic and start again from step 3.
 - `429`: a post went out in the last 12 hours. Stop without publishing.
@@ -87,4 +89,4 @@ curl -s -w "\n%{http_code}\n" -X POST https://buenoexoticsny.com/api/blog/publis
 
 ## 8. Confirm and report
 
-Check that `https://buenoexoticsny.com/blog/<slug>` answers 200 and that the post is first in `/api/blog/posts`. Then end with a short report: the title and URL, the topic and why it was chosen, the cover the server picked, and every outside fact with the URL it came from.
+Check that `https://buenoexoticsny.com/blog/<slug>` answers 200 and that the post is first in `/api/blog/posts`. Then end with a short report: the title and URL, the topic and why it was chosen, the car it is about, the cover the server picked (and its car), and every outside fact with the URL it came from.

@@ -403,6 +403,28 @@ const crops = [
         .toFile(out);
     },
   })),
+  // The BMW's covers for the pool (2026-12-01): 16:9 crops of its listing photos, with the
+  // dealer's plate frames blurred like the site's copies. The originals are 1024 px wide, so
+  // these are too (never enlarged). [original number, top of the 1024x576 crop].
+  ...Object.entries({
+    "bmw-front-left": [7, 96],
+    "bmw-side": [11, 100],
+    "bmw-rear-three-quarter": [10, 90],
+    "bmw-rear": [9, 70],
+    "bmw-dashboard": [5, 60],
+    "bmw-front-seats": [4, 96],
+    "bmw-wheel": [12, 96],
+    "bmw-headlight": [15, 96],
+  }).map(([key, [number, top]]) => {
+    const file = join(bmwDir, `${number}.jpg`);
+    const plate = Object.values(bmwGallery).find(([n]) => n === number)?.[2];
+    return {
+      out: join(root, "backend", "resources", "blog-covers", `${key}.webp`),
+      needs: [file],
+      build: async (out) =>
+        sharp(await bmwPrepared(file, plate)).extract({ left: 0, top, width: 1024, height: 576 }).webp({ quality: 88 }).toFile(out),
+    };
+  }),
   {
     // The straight rear, 16:10: the lit tail light and the SRT badge (a service page).
     out: "photos/charger-tail-light.webp",
