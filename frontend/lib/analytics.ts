@@ -22,7 +22,11 @@ export type AnalyticsEvent =
   // Booking funnel steps (user, 2026-10-24), not key events: where people leave the booking.
   | "booking_dates_selected"
   | "booking_details_view"
-  | "booking_payment_view";
+  | "booking_payment_view"
+  // The booking form's first changed field, with the car (2026-12-01). GA4's own form_start
+  // cannot carry a parameter of ours (tested on production with set and config: enhanced
+  // measurement events ignore them), so this one does; not a key event.
+  | "booking_form_start";
 
 type Params = Record<string, string | number | undefined>;
 
@@ -163,13 +167,11 @@ export function trackOnce(key: string, event: AnalyticsEvent, params: Params = {
 }
 
 /**
- * A parameter on every later event of this page, GA4's own included (form_start of the booking
- * form, which enhanced measurement sends): the car on /book (2026-12-01). `null` takes it off
- * again when the page is left. Clarity gets it as a tag of the session.
+ * Tags of the page for Clarity's recordings: the car on /book (2026-12-01). GA4 gets the car
+ * with each event instead: a gtag("set") never reached its own form_start (production test,
+ * 2026-12-01), and our events name the car themselves.
  */
 export function setPageContext(params: Record<string, string | null>) {
   if (analyticsOptedOut()) return;
   for (const [key, value] of Object.entries(params)) if (value) clarityTag(key, value);
-  if (!GA_ID || !window.gtag) return;
-  window.gtag("set", params);
 }
