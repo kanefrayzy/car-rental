@@ -29,7 +29,7 @@ class CardController extends Controller
         abort_unless($holds->enabled(), 409, 'Card payments are not switched on yet. We’ll contact you about the deposit.');
         abort_if(
             $booking->status === BookingStatus::PendingDeposit && $booking->holdExpired()
-                && ! $availability->isAvailable($booking->car, $booking->pickup_date, $booking->return_date, $booking),
+                && ! $availability->isAvailable($booking->car, $booking->pickupAt(), $booking->returnAt(), $booking),
             409,
             'Sorry, your dates were taken while the request waited. Send a new request for other dates.',
         );

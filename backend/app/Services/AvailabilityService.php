@@ -14,9 +14,11 @@ class AvailabilityService
     /**
      * Whether the car is free for the whole period.
      *
-     * Both end days count as taken: a car coming back on the 14th cannot go out again
-     * on the 14th, which leaves the owner time to check and clean it. Dates the owner
-     * closed by hand are taken too.
+     * A booking takes the car from its pick-up moment to its return moment, nothing more
+     * (owner, 2026-12-07): a car coming back on the 14th at 10:00 can go out again on the
+     * 14th from 10:00. Before, both end days counted as taken, and a pick-up on a booking's
+     * return day was refused whatever the return date. Dates the owner closed by hand are
+     * taken as whole days.
      *
      * $ignore leaves one booking out, so a booking can be checked against all the others.
      */
@@ -27,7 +29,11 @@ class AvailabilityService
     }
 
     /**
-     * Bookings that hold any of the dates.
+     * Bookings of this car whose time overlaps the period:
+     * existing pick-up < new return AND existing return > new pick-up.
+     *
+     * The query narrows by date (both end days); the exact moments decide here, because
+     * dates and times are stored in separate columns.
      *
      * @return Collection<int, Booking>
      */
@@ -39,7 +45,9 @@ class AvailabilityService
             ->overlapping($pickup, $return)
             ->when($ignore, fn ($query) => $query->whereKeyNot($ignore->getKey()))
             ->orderBy('pickup_date')
-            ->get();
+            ->get()
+            ->filter(fn (Booking $booking) => $booking->pickupAt()->lt($return) && $booking->returnAt()->gt($pickup))
+            ->values();
     }
 
     /**

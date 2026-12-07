@@ -278,8 +278,8 @@ class BookingManager
     private function ensureDatesAreFree(Booking $booking): void
     {
         $car = $booking->car;
-        $bookings = $this->availability->conflictingBookings($car, $booking->pickup_date, $booking->return_date, $booking);
-        $closed = $this->availability->blockedPeriods($car, $booking->pickup_date, $booking->return_date);
+        $bookings = $this->availability->conflictingBookings($car, $booking->pickupAt(), $booking->returnAt(), $booking);
+        $closed = $this->availability->blockedPeriods($car, $booking->pickupAt(), $booking->returnAt());
 
         if ($bookings->isEmpty() && $closed->isEmpty()) {
             return;

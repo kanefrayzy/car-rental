@@ -56,8 +56,9 @@ class BlockedPeriodForm
 
             $bookings = app(AvailabilityService::class)->conflictingBookings(
                 $car,
-                CarbonImmutable::parse($startsOn),
-                CarbonImmutable::parse($endsOn),
+                // Whole days in the business's time zone: bookings are compared by the moment.
+                CarbonImmutable::parse($startsOn, config('rental.timezone'))->startOfDay(),
+                CarbonImmutable::parse($endsOn, config('rental.timezone'))->endOfDay(),
             );
 
             if ($bookings->isNotEmpty()) {

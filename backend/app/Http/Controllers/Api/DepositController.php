@@ -28,7 +28,7 @@ class DepositController extends Controller
         // An unpaid request holds its dates for a while only. Past that, someone else may have
         // taken them: no payment for dates the booking no longer has.
         abort_if(
-            $booking->holdExpired() && ! $availability->isAvailable($booking->car, $booking->pickup_date, $booking->return_date, $booking),
+            $booking->holdExpired() && ! $availability->isAvailable($booking->car, $booking->pickupAt(), $booking->returnAt(), $booking),
             409,
             'Sorry, your dates were taken while the request waited for its deposit. Send a new request for other dates.',
         );

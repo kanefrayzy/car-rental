@@ -95,7 +95,7 @@ class DepositHolds
             // Like a paid deposit, the saved card locks the dates. A request whose 24-hour hold on
             // the dates ran out keeps the card, but only gets the dates if nobody took them.
             if ($booking->status === BookingStatus::PendingDeposit
-                && (! $booking->holdExpired() || $this->availability->isAvailable($booking->car, $booking->pickup_date, $booking->return_date, $booking))) {
+                && (! $booking->holdExpired() || $this->availability->isAvailable($booking->car, $booking->pickupAt(), $booking->returnAt(), $booking))) {
                 $fields['status'] = BookingStatus::CardSaved;
                 $fields['hold_status'] = HoldStatus::Scheduled;
             } elseif (in_array($booking->status, [BookingStatus::Confirmed, BookingStatus::DepositPaid], true)) {

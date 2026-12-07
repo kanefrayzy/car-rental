@@ -6,6 +6,7 @@ use App\Enums\BookingStatus;
 use App\Filament\Resources\Bookings\Tables\BookingsTable;
 use App\Mail\BookingRequestConfirmation;
 use App\Models\Booking;
+use App\Models\Car;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -52,13 +53,31 @@ class AvailabilityTest extends TestCase
         $this->check()->assertOk()->assertJsonPath('available', false);
     }
 
-    public function test_the_return_day_of_one_booking_cannot_be_the_pickup_day_of_the_next(): void
+    /**
+     * Owner, 2026-12-07: "when a car has a booking, you can't book it for any other dates".
+     * A booking blocks only its own time: existing pick-up < new return AND existing return > new pick-up.
+     */
+    public function test_a_booking_blocks_only_the_time_it_overlaps(): void
     {
         $car = $this->charger();
+        // Oct 17 10:00 to Oct 20 10:00.
         Booking::factory()->for($car)->between('2026-10-17', '2026-10-20')->status(BookingStatus::Confirmed)->create();
 
-        $this->check(['pickupDate' => '2026-10-20'])->assertJsonPath('available', false);
-        $this->check(['pickupDate' => '2026-10-21'])->assertJsonPath('available', true);
+        // Later dates, earlier dates and long trips around nothing: free.
+        $this->check(['pickupDate' => '2026-10-21', 'returnDate' => '2026-10-23'])->assertJsonPath('available', true);
+        $this->check(['pickupDate' => '2026-10-25', 'returnDate' => '2026-11-05'])->assertJsonPath('available', true);
+        $this->check(['pickupDate' => '2026-10-15', 'returnDate' => '2026-10-17', 'returnTime' => '09:00'])->assertJsonPath('available', true);
+        // Out again on the return day, from the return time: free; earlier that day: taken.
+        $this->check(['pickupDate' => '2026-10-20', 'pickupTime' => '10:00'])->assertJsonPath('available', true);
+        $this->check(['pickupDate' => '2026-10-20', 'pickupTime' => '09:30'])->assertJsonPath('available', false);
+        // Back on its pick-up day after its pick-up time, or across it: taken.
+        $this->check(['pickupDate' => '2026-10-15', 'returnDate' => '2026-10-17', 'returnTime' => '10:30'])->assertJsonPath('available', false);
+        $this->check(['pickupDate' => '2026-10-18', 'returnDate' => '2026-10-19'])->assertJsonPath('available', false);
+        // A booking on the other car never blocks this one.
+        $this->check(['carSlug' => Car::factory()->bmw()->create()->slug, 'pickupDate' => '2026-10-18', 'returnDate' => '2026-10-19'])
+            ->assertJsonPath('available', true);
+        // And a request for free dates goes through.
+        $this->postJson('/api/bookings', $this->bookingPayload(['pickupDate' => '2026-10-20', 'returnDate' => '2026-10-22']))->assertCreated();
     }
 
     public function test_an_unpaid_request_holds_the_dates_only_for_the_hold_period(): void
