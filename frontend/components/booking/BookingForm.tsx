@@ -13,6 +13,7 @@ import { track } from "@/lib/analytics";
 import { withAttribution } from "@/lib/attribution";
 import { ApiError, bookingPagePath, checkAvailability, isAborted, submitBookingRequest } from "@/lib/api";
 import { saveBooking } from "@/lib/savedBooking";
+import { takenMessage } from "@/lib/taken";
 import { billedDays, formatTime, isTimeSlot, minutesOf, type TimeSlot } from "@/lib/time";
 import { useResetOnLeave } from "@/lib/useResetOnLeave";
 import { useBusinessNow } from "@/lib/useToday";
@@ -230,7 +231,7 @@ export function BookingForm({
           setAvailability(
             result.available
               ? { state: "available" }
-              : { state: "unavailable", message: "Those dates are already booked. Try different dates." },
+              : { state: "unavailable", message: takenMessage(result.taken) },
           );
         })
         .catch((error) => {

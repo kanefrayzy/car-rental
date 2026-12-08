@@ -121,7 +121,7 @@ async function submitBarToBooking(page) {
     const outcome = await Promise.race([
       page.waitForURL(/\/book\//, { timeout: 15000 }).then(() => "booking"),
       bar(page)
-        .getByText(/already booked/)
+        .getByText(/already booked|This car is taken/)
         .waitFor({ timeout: 15000 })
         .then(() => "taken"),
     ]).catch(() => "nothing");
@@ -235,7 +235,7 @@ async function run(engineName, viewport) {
       const query = new URLSearchParams({ pickup: isoAt(start), return: isoAt(start + 2) });
       await page.goto(`${url}/book/dodge-charger-widebody?${query}`, { waitUntil: "load" });
       const form = page.locator("form#booking-form");
-      await form.getByText(/Available for your dates|already booked|Couldn’t check/).waitFor({ timeout: 20000 });
+      await form.getByText(/Available for your dates|already booked|This car is taken|Couldn’t check/).waitFor({ timeout: 20000 });
       const send = form.getByRole("button", { name: "Send booking request" });
       check(`${tag}: "Send booking request" is never disabled for missing fields`, !(await send.isDisabled()));
       await send.click();

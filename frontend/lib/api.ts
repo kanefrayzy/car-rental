@@ -48,7 +48,11 @@ export type AvailabilityResult = {
   depositUsd?: number;
   milesPerDay?: number | null;
   extraMileUsd?: number | null;
+  /** When not available: what is in the way, New York time (bookings with times, closed days without). */
+  taken?: TakenPeriod[];
 };
+
+export type TakenPeriod = { fromDate: IsoDate; fromTime: TimeSlot | null; toDate: IsoDate; toTime: TimeSlot | null };
 
 export type BookingRequest = AvailabilityRequest & {
   name: string;
@@ -287,11 +291,15 @@ async function mockAvailability(request: AvailabilityRequest, signal?: AbortSign
 
   const days = billedDays(request.pickupDate, request.pickupTime, request.returnDate, request.returnTime);
   // The sample bookings are the first car's: each car has its own dates.
-  const overlapsBooking =
-    car.slug === cars[0].slug &&
-    MOCK_BOOKED_RANGES.some(([from, to]) => request.pickupDate <= to && request.returnDate >= from);
+  const taken: TakenPeriod[] =
+    car.slug === cars[0].slug
+      ? MOCK_BOOKED_RANGES.filter(([from, to]) => request.pickupDate <= to && request.returnDate >= from).map(
+          ([from, to]) => ({ fromDate: from, fromTime: null, toDate: to, toTime: null }),
+        )
+      : [];
   return {
-    available: !overlapsBooking,
+    available: taken.length === 0,
+    ...(taken.length ? { taken } : {}),
     days,
     pricePerDay: car.pricePerDay,
     totalUsd: days * car.pricePerDay,

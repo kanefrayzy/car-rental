@@ -105,7 +105,10 @@ class FleetTest extends TestCase
     {
         BlockedPeriod::create(['car_id' => $this->bmw->id, 'starts_on' => '2026-10-21', 'ends_on' => '2026-10-21', 'note' => 'Service']);
 
-        $this->availability('bmw-330i')->assertJsonPath('available', false);
+        $this->availability('bmw-330i')
+            ->assertJsonPath('available', false)
+            // Closed dates are whole days, and the owner's note stays in the panel.
+            ->assertJsonPath('taken', [['fromDate' => '2026-10-21', 'fromTime' => null, 'toDate' => '2026-10-21', 'toTime' => null]]);
         $this->availability('dodge-charger-widebody')->assertJsonPath('available', true);
     }
 

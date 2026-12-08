@@ -73,6 +73,12 @@ class AvailabilityTest extends TestCase
         // Back on its pick-up day after its pick-up time, or across it: taken.
         $this->check(['pickupDate' => '2026-10-15', 'returnDate' => '2026-10-17', 'returnTime' => '10:30'])->assertJsonPath('available', false);
         $this->check(['pickupDate' => '2026-10-18', 'returnDate' => '2026-10-19'])->assertJsonPath('available', false);
+        // A refusal says what is in the way and until when (times only, never who), so the site
+        // can say "Booked from … to …".
+        $this->check(['pickupDate' => '2026-10-18', 'returnDate' => '2026-10-19'])
+            ->assertJsonPath('taken', [['fromDate' => '2026-10-17', 'fromTime' => '10:00', 'toDate' => '2026-10-20', 'toTime' => '10:00']])
+            ->assertJsonMissingPath('taken.0.name');
+        $this->check(['pickupDate' => '2026-10-21'])->assertJsonMissingPath('taken');
         // A booking on the other car never blocks this one.
         $this->check(['carSlug' => Car::factory()->bmw()->create()->slug, 'pickupDate' => '2026-10-18', 'returnDate' => '2026-10-19'])
             ->assertJsonPath('available', true);

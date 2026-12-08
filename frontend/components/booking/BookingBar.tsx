@@ -8,6 +8,7 @@ import { ArrowRightIcon } from "@/components/ui/icons";
 import type { Occasion } from "@/config/content";
 import { site } from "@/config/site";
 import { ApiError, checkAvailability, isAborted } from "@/lib/api";
+import { takenMessage } from "@/lib/taken";
 import { minutesOf, type TimeSlot } from "@/lib/time";
 import { useResetOnLeave } from "@/lib/useResetOnLeave";
 import { useBusinessNow } from "@/lib/useToday";
@@ -95,7 +96,7 @@ export function BookingBar({
       const result = await checkAvailability({ carSlug, ...trip }, { signal: controller.signal });
       if (!result.available) {
         setInvalid({ pickupDate: true, returnDate: true });
-        next = { kind: "error", message: "Those dates are already booked. Try different dates." };
+        next = { kind: "error", message: takenMessage(result.taken) };
         return;
       }
       // Free: continue on the booking page. The button goes back to rest at once (finally): a

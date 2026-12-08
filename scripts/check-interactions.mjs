@@ -357,7 +357,7 @@ for (const viewport of [
     const bmwFree = await probe.getByText(/Available for your dates · \d+ days?/).waitFor({ timeout: 8000 }).then(() => true, () => false);
     check("the BMW is still free on the dates the Hellcat request holds", bmwFree);
     await probe.goto(`${url}/book/dodge-charger-widebody?${trip}`, { waitUntil: "networkidle" });
-    const hellcatTaken = await probe.getByText("Those dates are already booked. Try different dates.").waitFor({ timeout: 8000 }).then(() => true, () => false);
+    const hellcatTaken = await probe.getByText(/This car is taken from .+ ET. Choose dates outside (it|them).|already booked/).waitFor({ timeout: 8000 }).then(() => true, () => false);
     check("while the Hellcat is booked on them", hellcatTaken);
     await other.close();
   }
