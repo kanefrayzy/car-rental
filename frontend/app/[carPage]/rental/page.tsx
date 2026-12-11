@@ -11,7 +11,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { buttonClasses } from "@/components/ui/Button";
 import { ArrowRightIcon, CheckIcon } from "@/components/ui/icons";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { bookPath, carPath, cars as configCars, type Car } from "@/config/cars";
+import { bookPath, carPath, shownCars, type Car } from "@/config/cars";
 import { site } from "@/config/site";
 import { usd } from "@/config/terms";
 import { getCarByPage, getCars, getSiteSettings } from "@/lib/catalog";
@@ -23,7 +23,7 @@ import { carJsonLd, pageMetadata, photoPreview } from "@/lib/seo";
 export const ensureStatic = "navigation";
 
 export function generateStaticParams() {
-  return configCars.map((car) => ({ carPage: car.pageSlug }));
+  return shownCars.map((car) => ({ carPage: car.pageSlug }));
 }
 
 /**

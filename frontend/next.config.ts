@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { hiddenCars } from "./config/hidden-cars";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -16,6 +17,12 @@ const nextConfig: NextConfig = {
       // The upload page became the booking page on 2026-10-16; links in emails sent before
       // still say /upload. The query (booking, expires, signature) is passed on as it is.
       { source: "/upload", destination: "/booking", permanent: true },
+      // Cars taken off the site (config/hidden-cars.ts; the BMW since 2026-12-11): their page
+      // and booking address go to the fleet. 301, as the owner asked, rather than Next's 308.
+      ...hiddenCars.flatMap((car) => [
+        { source: `/${car.pageSlug}/rental`, destination: "/fleet", statusCode: 301 as const },
+        { source: `/book/${car.slug}`, destination: "/fleet", statusCode: 301 as const },
+      ]),
     ];
   },
   env: {

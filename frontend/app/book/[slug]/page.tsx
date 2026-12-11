@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { BookContent } from "@/components/booking/BookContent";
 import { Faq } from "@/components/sections/Faq";
 import { Requirements } from "@/components/sections/Requirements";
-import { cars } from "@/config/cars";
+import { shownCars } from "@/config/cars";
 import { site } from "@/config/site";
 import { usd } from "@/config/terms";
 import { getCar } from "@/lib/catalog";
@@ -13,7 +13,7 @@ import { pageMetadata } from "@/lib/seo";
 // is rendered on its first visit. The Hellcat's /book/dodge-charger-widebody is where ads and
 // links have pointed since 2026-10-16: keep it.
 export function generateStaticParams() {
-  return cars.map((car) => ({ slug: car.slug }));
+  return shownCars.map((car) => ({ slug: car.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/book/[slug]">): Promise<Metadata> {

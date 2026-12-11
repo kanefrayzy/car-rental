@@ -39,16 +39,36 @@ class BlogPublishController extends Controller
             'content' => ['required', 'string', 'min:'.config('blog.publish.min_content_chars'), 'max:100000'],
             'meta_title' => ['required', 'string', 'max:'.$limits['meta_title']],
             'meta_description' => ['required', 'string', 'max:'.$limits['meta_description']],
-            'cover' => ['nullable', Rule::in(BlogCoverPool::keys())],
+            'cover' => ['nullable', Rule::in(BlogCoverPool::shownKeys())],
             // The car the post is about (its slug), so the cover shows that car (2026-12-01).
             // Left out for a post about the fleet or renting in general: any car's picture.
-            'car' => ['nullable', 'string', Rule::in(BlogCoverPool::cars())],
+            // Never a car hidden from the website (2026-12-11).
+            'car' => ['nullable', 'string', Rule::in(BlogCoverPool::shownCars())],
         ]);
 
         foreach (config('blog.publish.banned_words') as $word) {
             foreach ($data as $field => $value) {
                 if (is_string($value) && Str::contains($value, $word, ignoreCase: true)) {
                     throw ValidationException::withMessages([$field => "The {$field} must not contain \"{$word}\"."]);
+                }
+            }
+        }
+
+        // A car hidden from the website (owner, 2026-12-11: the BMW) is not named or linked.
+        foreach (BlogCoverPool::hiddenCars() as $car) {
+            $mentions = array_filter([
+                $car->name,
+                $car->full_name,
+                implode(' ', array_slice(explode(' ', (string) $car->name), 0, 2)),
+                $car->page_slug ? "/{$car->page_slug}/rental" : null,
+                "/book/{$car->slug}",
+                "car={$car->slug}",
+            ]);
+            foreach ($data as $field => $value) {
+                foreach ($mentions as $mention) {
+                    if (is_string($value) && Str::contains($value, $mention, ignoreCase: true)) {
+                        throw ValidationException::withMessages([$field => "The {$field} must not mention \"{$mention}\": that car is not on the website."]);
+                    }
                 }
             }
         }

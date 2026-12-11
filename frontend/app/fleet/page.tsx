@@ -8,12 +8,12 @@ import { FleetCard } from "@/components/sections/FleetCard";
 import { Requirements } from "@/components/sections/Requirements";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { SectionHeading } from "@/components/ui/SectionHeading";
-import { carPath, cars as configCars } from "@/config/cars";
+import { carPath, shownCars } from "@/config/cars";
 import { site } from "@/config/site";
 import { getCars, getSiteSettings } from "@/lib/catalog";
 import { absoluteUrl, carJsonLd, pageMetadata } from "@/lib/seo";
 
-const names = configCars.map((car) => car.name).join(" and ");
+const names = shownCars.map((car) => car.name).join(" and ");
 
 export const metadata: Metadata = pageMetadata({
   title: `Our Cars: Rental Fleet in ${site.location.city}`,

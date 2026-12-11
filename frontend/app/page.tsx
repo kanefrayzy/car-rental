@@ -10,14 +10,17 @@ import { Location } from "@/components/sections/Location";
 import { Requirements } from "@/components/sections/Requirements";
 import { OurCars } from "@/components/sections/OurCars";
 import { BusinessJsonLd } from "@/components/seo/BusinessJsonLd";
-import { cars, charger } from "@/config/cars";
+import { charger, shownCars } from "@/config/cars";
 import { site } from "@/config/site";
 import { pageMetadata, siteVerification } from "@/lib/seo";
+
+// The Hellcat first, then the other cars on the site (config/hidden-cars.ts leaves some out).
+const otherCars = shownCars.slice(1).map((car) => ` or the ${car.name}`).join("");
 
 export const metadata: Metadata = {
   ...pageMetadata({
     title: `Exotic Car Rental in ${site.location.city}, ${site.location.region}`,
-    description: `Rent the ${charger.horsepower} hp Dodge Charger Hellcat Widebody or the ${cars[1].name} in ${site.location.city}, NY. Pickup or delivery across Long Island. Book online.`,
+    description: `Rent the ${charger.horsepower} hp Dodge Charger Hellcat Widebody${otherCars} in ${site.location.city}, NY. Pickup or delivery across Long Island. Book online.`,
     path: "/",
   }),
   verification: siteVerification,

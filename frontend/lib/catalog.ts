@@ -1,5 +1,6 @@
 import { cacheLife } from "next/cache";
-import { cars as configCars, type Car, type CarDetail, type CarImage, type CarSpec, type SpecIcon } from "@/config/cars";
+import { cars as configCars, shownCars, type Car, type CarDetail, type CarImage, type CarSpec, type SpecIcon } from "@/config/cars";
+import { isHiddenCar } from "@/config/hidden-cars";
 import { depositDefaults, type DepositMode } from "@/config/terms";
 
 /**
@@ -23,7 +24,8 @@ export async function getCars(): Promise<Car[]> {
   cacheLife("minutes");
 
   const fromApi = await fetchCars();
-  return fromApi ?? configCars;
+  // Without the API, the config's cars minus those taken off the site (config/hidden-cars.ts).
+  return fromApi ?? shownCars;
 }
 
 /** One car by its booking address (`slug`), or undefined. */
@@ -49,7 +51,12 @@ async function fetchCars(): Promise<Car[] | null> {
     const { data } = (await response.json()) as { data: ApiCar[] };
     if (!Array.isArray(data)) throw new Error("no car list");
 
-    return data.map(toCar).filter((car): car is Car => car !== null);
+    // A car hidden in config/hidden-cars.ts stays off the site even if the panel shows it
+    // again: its pages redirect to /fleet (next.config.ts), so a card would lead nowhere.
+    return data
+      .map(toCar)
+      .filter((car): car is Car => car !== null)
+      .filter((car) => !isHiddenCar(car));
   } catch (error) {
     console.warn(`Cars from the API are unavailable, showing the config: ${String(error)}`);
     return null;

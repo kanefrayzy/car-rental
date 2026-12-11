@@ -8,7 +8,6 @@ Already live (written by hand, October-November 2026): how to rent, scenic drive
 
 ## Seasonal
 
-- **bmw-330i-rental-long-island**, window 12-01 to 12-20. The BMW 330i xDrive is now on the fleet: what the car is (only its `details` and `highlights` from the API: colors, five seats, all-wheel drive, the M Sport features), the price per day, 150 miles a day and the hold from the API, who it suits (a weekend away, a business trip, winter driving with all-wheel drive, a lower daily price than the Dodge), delivery and pickup, how to book. No engine or performance figures. Links: `/bmw-330i/rental`, `/book/bmw-330i`, `/fleet`. Car: bmw-330i.
 - **dodge-or-bmw-which-car-to-rent**, window 12-01 to 01-14. Which car to rent: the Dodge Charger Widebody or the BMW 330i xDrive, by occasion (photos and arrivals versus a comfortable drive), budget (each car's price per day and hold from the API), miles a day, passengers (five seats each), weather (rear-wheel drive versus all-wheel drive). A two-column table per car is fine; never a three-column comparison. No performance figures. Links: `/fleet`, both booking pages. Car: both.
 - **new-years-eve-long-island-car-rental**, window 12-01 to 12-30. New Year's Eve on Long Island by car: where people go (verify events and fireworks for this year), pick-up and return times that cover the night, the named driver stays sober, delivery to a home or hotel, book early. Links: event service page, cost post. Car: both.
 - **winter-drives-long-island**, window 12-01 to 02-28. Winter drives from Patchogue: quiet beaches off season, the North Fork and Montauk in winter, which car for cold weather (the BMW has all-wheel drive, the Dodge rear-wheel drive), checking the forecast, free cancellation 48 hours ahead. Links: scenic drives post, rental terms, `/fleet`. Car: both.
@@ -33,8 +32,14 @@ Already live (written by hand, October-November 2026): how to rent, scenic drive
 - **brand-event-show-car-long-island**, A show car at a store opening or brand night: placement, photos with guests, timing, delivery to the venue, priced like any rental. Links: event service page. Car: dodge-charger-widebody.
 - **sweet-16-arrival-car-long-island**, A Sweet 16 or quinceañera arrival: an adult 21 or older rents and drives, photos at home, the entrance. Links: event and birthday service pages. Car: both.
 - **bachelor-bachelorette-weekend-long-island**, A bachelor or bachelorette weekend: the car for the arrival and the photos, the named driver who does not drink, two days and the miles. Links: event service page, cost post. Car: both.
-- **weekend-getaway-from-nyc-long-island**, A weekend escape from the city: getting to Patchogue, what to see in two days with each car's miles (220 for the Dodge, 300 for the BMW, from the API), where to stay (no named hotels unless verified). Links: NYC area page, scenic drives post. Car: both.
+- **weekend-getaway-from-nyc-long-island**, A weekend escape from the city: getting to Patchogue, what to see in two days with the car's miles (from the API), where to stay (no named hotels unless verified). Links: NYC area page, scenic drives post. Car: both.
 - **flying-into-jfk-exotic-car-rental**, Flying into JFK and renting on Long Island: delivery to JFK priced after booking, documents to have ready, the drive east. Links: NYC area page, how to rent post. Car: both.
 - **car-meets-and-shows-long-island**, Car meets and car shows on Long Island (verify this year's dates and venues), etiquette, why no racing. Links: rental terms. Car: dodge-charger-widebody.
 - **rainy-day-driving-tips-powerful-car**, Driving a powerful car in the rain: grip, braking, standing water, visibility, when to wait. Links: insurance post. Car: both.
+
+## Paused
+
+Not to be written (owner, 2026-12-11: the BMW 330i is off the website). Skip these until this note is removed.
+
+- **bmw-330i-rental-long-island**, window 12-01 to 12-20. The BMW 330i xDrive is now on the fleet: what the car is (only its `details` and `highlights` from the API: colors, five seats, all-wheel drive, the M Sport features), the price per day, 150 miles a day and the hold from the API, who it suits (a weekend away, a business trip, winter driving with all-wheel drive, a lower daily price than the Dodge), delivery and pickup, how to book. No engine or performance figures. Links: `/bmw-330i/rental`, `/book/bmw-330i`, `/fleet`. Car: bmw-330i.
 - **business-trip-car-rental-long-island**, A car for a business trip or a client visit on Long Island: delivery to a hotel or JFK, 150 miles a day, the hold, the named driver, paying online before pickup. Links: `/bmw-330i/rental`, NYC area page, rental terms. Car: bmw-330i.

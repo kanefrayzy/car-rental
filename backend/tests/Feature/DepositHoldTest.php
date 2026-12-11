@@ -574,6 +574,40 @@ class DepositHoldTest extends TestCase
         Mail::assertSent(ExtraCharge::class, fn ($mail) => $mail->hasTo('jordan@example.com') && str_contains($mail->render(), 'Speed camera'));
     }
 
+    public function test_hiding_the_car_mid_rental_keeps_its_booking_hold_and_every_action(): void
+    {
+        // Owner, 2026-12-11: the BMW was taken off the website while a rental with a hold was on.
+        $booking = $this->onHold('2026-11-12 10:00', 2);
+        $other = $this->onHold('2026-11-20 10:00', 2, ['car_id' => $booking->car_id, 'hold_payment_intent_id' => 'pi_hold_other']);
+        $booking->car->update(['is_active' => false]);
+
+        // The customer's page still opens.
+        $link = $booking->pageLink();
+        $this->getJson("/api/bookings/{$link['booking']}/upload?".http_build_query(['expires' => $link['expires'], 'signature' => $link['signature']]))
+            ->assertOk()->assertJsonPath('status', 'confirmed');
+
+        // Release still works.
+        $this->admin($other)->callAction('releaseHold')->assertHasNoActionErrors();
+        $this->assertSame(['pi_hold_other'], $this->gateway->released);
+
+        // The return, then the owner's reminder a day later; the hold is neither renewed nor released.
+        $this->travelTo(CarbonImmutable::parse('2026-11-14 11:00', 'America/New_York'));
+        $this->admin($booking)->callAction('markReturned')->assertHasNoActionErrors();
+        $this->assertSame(BookingStatus::Returned, $booking->refresh()->status);
+        $this->travelTo(CarbonImmutable::parse('2026-11-15 10:00', 'America/New_York'));
+        $this->scheduler();
+        Mail::assertSent(DepositHoldReminder::class, 1);
+        $this->assertSame(HoldStatus::OnHold, $booking->refresh()->hold_status);
+        $this->assertSame([], $this->gateway->holds);
+
+        // Capture, then an extra charge to the saved card.
+        $this->admin($booking)->callAction('captureHold', ['amount' => 300, 'reasons' => ['tolls']])->assertHasNoActionErrors();
+        $this->assertSame([['intent' => 'pi_hold_old', 'cents' => 30000]], $this->gateway->captured);
+        $this->admin($booking)->callAction('extraCharge', ['reason' => 'damage', 'amount' => 900])->assertHasNoActionErrors();
+        $this->assertSame(90000, $this->gateway->charges[0]['cents']);
+        $this->assertSame(BookingCharge::SUCCEEDED, BookingCharge::sole()->status);
+    }
+
     public function test_a_declined_extra_charge_is_kept_and_reported(): void
     {
         $booking = $this->onHold(attributes: ['status' => BookingStatus::Returned]);

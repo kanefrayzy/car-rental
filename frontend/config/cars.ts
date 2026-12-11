@@ -1,3 +1,4 @@
+import { isHiddenCar } from "./hidden-cars";
 import { site } from "./site";
 import { rentalTerms } from "./terms";
 
@@ -251,6 +252,13 @@ export const cars: Car[] = [
     })),
   },
 ];
+
+/**
+ * The cars the site shows when it cannot ask the API, and the ones static copy names: `cars`
+ * without those taken off the site (config/hidden-cars.ts). `cars` keeps every car, so a
+ * booking of a hidden car still finds its name and photo (BookingTracker, the mock API).
+ */
+export const shownCars: Car[] = cars.filter((car) => !isHiddenCar(car));
 
 /** The car's page on the site. */
 export const carPath = (car: Pick<Car, "pageSlug">) => `/${car.pageSlug}/rental`;

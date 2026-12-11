@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Jobs\RevalidateBlog;
+use App\Models\Car;
 use App\Models\Post;
 use App\Services\BlogCoverPool;
 use App\Services\BlogImages;
@@ -193,6 +194,27 @@ class BlogPublishTest extends TestCase
     {
         $this->publish($this->article(['car' => 'porsche-911']))->assertUnprocessable()->assertJsonValidationErrors('car');
         $this->assertSame(0, Post::count());
+    }
+
+    public function test_a_car_hidden_from_the_site_is_never_the_subject_the_cover_or_named(): void
+    {
+        // Owner, 2026-12-11: the BMW is off the website; the agent must not write about it.
+        Car::factory()->bmw()->create(['is_active' => false]);
+
+        $this->publish($this->article(['car' => 'bmw-330i']))->assertUnprocessable()->assertJsonValidationErrors('car');
+        $this->publish($this->article(['cover' => 'bmw-side']))->assertUnprocessable()->assertJsonValidationErrors('cover');
+        $this->publish($this->article(['content' => $this->article()['content'].' Or take the BMW 330i for the weekend.']))
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->publish($this->article(['content' => $this->article()['content'].' [Book it](/book/bmw-330i).']))
+            ->assertUnprocessable()->assertJsonValidationErrors('content');
+        $this->assertSame(0, Post::count());
+
+        // A general post only gets the other cars' pictures, however many come out.
+        for ($i = 1; $i <= 8; $i++) {
+            $this->travel(13)->hours();
+            $this->publish($this->article(['slug' => "post-{$i}"]))->assertCreated();
+        }
+        $this->assertSame(['dodge-charger-widebody'], Post::pluck('cover_source')->map(fn ($key) => BlogCoverPool::car($key))->unique()->values()->all());
     }
 
     public function test_changing_the_cover_by_hand_forgets_the_pool_picture(): void
