@@ -18,6 +18,8 @@ use App\Models\User;
 use App\Services\AvailabilityService;
 use App\Services\DepositHolds;
 use App\Services\Deposits\CardSetup;
+use App\Services\Deposits\DepositGateway;
+use App\Services\Deposits\DepositIntent;
 use App\Services\Deposits\HoldGateway;
 use App\Services\Deposits\HoldResult;
 use App\Services\Deposits\SavedCard;
@@ -640,7 +642,8 @@ class DepositHoldTest extends TestCase
         $this->admin($booking)->callAction('captureHold', ['amount' => 600, 'reasons' => ['tolls']])->assertHasActionErrors(['amount']);
         $this->admin($booking)->callAction('captureHold', ['amount' => 50, 'reasons' => []])->assertHasActionErrors(['reasons']);
         $this->expectException(BookingActionRefused::class);
-        app(DepositHolds::class)->capture($booking, 50, ['damage']);
+        // Smoking is charged to the card, never taken from the hold.
+        app(DepositHolds::class)->capture($booking, 50, ['smoking']);
     }
 
     public function test_the_owner_charges_the_saved_card_for_more(): void
@@ -694,6 +697,130 @@ class DepositHoldTest extends TestCase
         $this->admin($booking)->callAction('extraCharge', ['reason' => 'damage', 'amount' => 900])->assertHasNoActionErrors();
         $this->assertSame(90000, $this->gateway->charges[0]['cents']);
         $this->assertSame(BookingCharge::SUCCEEDED, BookingCharge::sole()->status);
+    }
+
+    // Unpaid rental and damage (owner, 2026-12-11) ---------------------------------------------
+
+    /** The website's card payments: records which online payments were closed. */
+    private function fakePayments(bool $paidOnline = false): object
+    {
+        $payments = new class($paidOnline) implements DepositGateway
+        {
+            public array $cancelled = [];
+
+            public function __construct(public bool $paidOnline) {}
+
+            public function createIntent(Booking $booking): DepositIntent
+            {
+                return new DepositIntent('pi_deposit', 'pi_deposit_secret');
+            }
+
+            public function createRentalIntent(Booking $booking): DepositIntent
+            {
+                return new DepositIntent('pi_rent', 'pi_rent_secret');
+            }
+
+            public function refund(Booking $booking, int $amountCents): string
+            {
+                return 're_1';
+            }
+
+            public function refundRental(Booking $booking, int $amountCents): string
+            {
+                return 're_2';
+            }
+
+            public function cancelIntent(string $intentId): bool
+            {
+                $this->cancelled[] = $intentId;
+
+                return ! $this->paidOnline;
+            }
+        };
+        $this->app->instance(DepositGateway::class, $payments);
+
+        return $payments;
+    }
+
+    private function pagePayload(Booking $booking)
+    {
+        $link = $booking->pageLink();
+
+        return $this->getJson("/api/bookings/{$link['booking']}/upload?".http_build_query(['expires' => $link['expires'], 'signature' => $link['signature']]));
+    }
+
+    public function test_the_owner_charges_an_unpaid_rental_to_the_card(): void
+    {
+        $payments = $this->fakePayments();
+        $booking = $this->onHold(attributes: ['status' => BookingStatus::Returned, 'rental_payment_intent_id' => 'pi_rent']);
+        $total = $booking->totalWithTax();
+        $this->assertGreaterThan(0, $total);
+        $this->pagePayload($booking)->assertJsonPath('rentalDue', true);
+
+        // Picking the reason fills in the rental with tax.
+        $this->admin($booking)
+            ->mountAction('extraCharge')
+            ->fillForm(['reason' => 'unpaid_rental'])
+            ->assertActionDataSet(['amount' => $total]);
+
+        // Part of it: the online payment is closed and no longer offered.
+        $this->admin($booking)->callAction('extraCharge', ['reason' => 'unpaid_rental', 'amount' => 100, 'note' => 'Rental, Nov 14 to 16'])->assertHasNoActionErrors();
+        $this->assertSame(['pi_rent'], $payments->cancelled);
+        $booking->refresh();
+        $this->assertNull($booking->rental_payment_intent_id);
+        $this->assertNull($booking->rental_paid_at);
+        $this->assertSame(round($total - 100, 2), $booking->unpaidRentalUsd());
+        $this->pagePayload($booking)->assertJsonPath('rentalDue', false);
+        $this->postJson("/api/bookings/{$booking->public_id}/rental-payment")->assertConflict();
+        Mail::assertSent(ExtraCharge::class, fn ($mail) => str_contains($mail->render(), 'Unpaid rental: Rental, Nov 14 to 16'));
+
+        // More than is left is refused; the rest pays the rental.
+        try {
+            app(DepositHolds::class)->extraCharge($booking, $total, 'unpaid_rental');
+            $this->fail('Charged more than the unpaid rental.');
+        } catch (BookingActionRefused $refused) {
+            $this->assertStringContainsString('The unpaid rental is $'.number_format($total - 100, 2), $refused->getMessage());
+        }
+        $this->admin($booking)->callAction('extraCharge', ['reason' => 'unpaid_rental', 'amount' => round($total - 100, 2)])->assertHasNoActionErrors();
+        $this->assertNotNull($booking->refresh()->rental_paid_at);
+        $this->assertSame(0.0, $booking->unpaidRentalUsd());
+        $this->assertSame([10000, (int) round(($total - 100) * 100)], array_column($this->gateway->charges, 'cents'));
+
+        // Nothing left to charge as rental.
+        $this->expectException(BookingActionRefused::class);
+        app(DepositHolds::class)->extraCharge($booking, 10, 'unpaid_rental');
+    }
+
+    public function test_an_unpaid_rental_already_paid_online_is_not_charged_again(): void
+    {
+        $this->fakePayments(paidOnline: true);
+        $booking = $this->onHold(attributes: ['status' => BookingStatus::Returned, 'rental_payment_intent_id' => 'pi_rent']);
+
+        try {
+            app(DepositHolds::class)->extraCharge($booking, 50, 'unpaid_rental');
+            $this->fail('Charged a rental the customer had paid.');
+        } catch (BookingActionRefused $refused) {
+            $this->assertStringContainsString('already paid the rental', $refused->getMessage());
+        }
+        $this->assertSame([], $this->gateway->charges);
+    }
+
+    public function test_damage_and_an_unpaid_rental_can_be_taken_from_the_hold(): void
+    {
+        $payments = $this->fakePayments();
+        $booking = $this->onHold(attributes: ['status' => BookingStatus::Returned, 'rental_payment_intent_id' => 'pi_rent']);
+
+        $this->admin($booking)
+            ->callAction('captureHold', ['amount' => 500, 'reasons' => ['damage', 'unpaid_rental'], 'note' => 'Scratched rear bumper'])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame([['intent' => 'pi_hold_old', 'cents' => 50000]], $this->gateway->captured);
+        $this->assertSame(['pi_rent'], $payments->cancelled);
+        $booking->refresh();
+        $this->assertSame('Captured $500 (Damage not covered by insurance, Unpaid rental: Scratched rear bumper)', $booking->holdSummary());
+        $this->assertTrue($booking->rentalChargedByOwner());
+        $this->pagePayload($booking)->assertJsonPath('rentalDue', false);
+        Mail::assertSent(DepositHoldReleased::class, fn ($mail) => str_contains($mail->render(), 'Damage not covered by insurance, Unpaid rental: Scratched rear bumper'));
     }
 
     public function test_a_declined_extra_charge_is_kept_and_reported(): void

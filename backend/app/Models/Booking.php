@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 
 class Booking extends Model
 {
@@ -334,6 +335,35 @@ class Booking extends Model
     {
         return in_array($this->status, [BookingStatus::Confirmed, BookingStatus::Returned], true)
             && $this->rental_paid_at === null;
+    }
+
+    /**
+     * What is left of the rental (price plus tax) after the owner's "Unpaid rental" charges to
+     * the saved card; 0 once it is paid or not due. A capture from the hold is not counted:
+     * it may cover several reasons at once.
+     */
+    public function unpaidRentalUsd(): float
+    {
+        if (! $this->rentalDue()) {
+            return 0.0;
+        }
+        $charged = (float) $this->charges()->where('reason', 'unpaid_rental')->where('status', BookingCharge::SUCCEEDED)->sum('amount_usd');
+
+        return max(0.0, round($this->totalWithTax() - $charged, 2));
+    }
+
+    /**
+     * The owner took (part of) the rental from the card: an "Unpaid rental" charge or a capture
+     * with that reason. The customer is then not offered the online payment any more, so it is
+     * never paid twice; the owner settles the rest.
+     */
+    public function rentalChargedByOwner(): bool
+    {
+        $label = config('rental.charge_reasons.unpaid_rental.label');
+        $captured = $this->hold_status === HoldStatus::Captured
+            && in_array($label, explode(', ', Str::before((string) $this->hold_capture_reason, ':')), true);
+
+        return $captured || $this->charges()->where('reason', 'unpaid_rental')->where('status', BookingCharge::SUCCEEDED)->exists();
     }
 
     /** A rental paid by card on the website, not yet given back. */

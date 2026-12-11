@@ -163,7 +163,8 @@ class BookingUploadController extends Controller
             'cardRefusal' => app(DepositHolds::class)->cardRefusalMessage($booking),
             // ...and the rental itself once the owner has confirmed.
             'rentalTotalUsd' => $booking->totalWithTax(),
-            'rentalDue' => $booking->rentalDue(),
+            // Not offered online once the owner charged (part of) it to the card.
+            'rentalDue' => $booking->rentalDue() && ! $booking->rentalChargedByOwner(),
             'rentalPaid' => $booking->rental_paid_at !== null,
             'documents' => collect(DocumentType::cases())
                 ->mapWithKeys(fn (DocumentType $type) => [$type->value => in_array($type->value, $onFile, true)])

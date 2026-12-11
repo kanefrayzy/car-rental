@@ -114,8 +114,12 @@ return [
         'cleaning' => ['label' => 'Cleaning', 'capture' => true],
         'smoking' => ['label' => 'Smoking or vaping', 'capture' => false],
         'lost_key' => ['label' => 'Lost key', 'capture' => false],
-        'damage' => ['label' => 'Damage not covered by insurance', 'capture' => false],
+        // Owner, 2026-12-11: damage may also be taken from the hold.
+        'damage' => ['label' => 'Damage not covered by insurance', 'capture' => true],
         'late_cancellation' => ['label' => 'Late cancellation', 'capture' => false],
+        // The rental (price plus tax) the customer did not pay (owner, 2026-12-11). Charging it
+        // closes the online payment first, so it is never paid twice (DepositHolds).
+        'unpaid_rental' => ['label' => 'Unpaid rental', 'capture' => true],
     ],
 
     // Percent charged on the rental. TODO: confirm with the client's accountant (NY adds a

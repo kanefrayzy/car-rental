@@ -14,6 +14,7 @@ use App\Models\Booking;
 use App\Models\BookingCharge;
 use App\Models\Car;
 use App\Services\Deposits\CardSetup;
+use App\Services\Deposits\DepositGateway;
 use App\Services\Deposits\HoldGateway;
 use App\Services\Deposits\HoldResult;
 use App\Services\Deposits\SavedCard;
@@ -47,6 +48,9 @@ class DepositHolds
     public function __construct(
         private HoldGateway $gateway,
         private AvailabilityService $availability,
+        // The website's card payments: the online rental payment is closed before the owner
+        // charges an unpaid rental, so it is never paid twice.
+        private DepositGateway $payments,
     ) {}
 
     public function enabled(): bool
@@ -233,6 +237,31 @@ class DepositHolds
             : null;
     }
 
+    /**
+     * Before the owner takes an unpaid rental from the card: there must be one, and the online
+     * payment the customer may have open is cancelled (refused if they just paid it).
+     */
+    private function closeOnlineRentalPayment(Booking $booking): void
+    {
+        if (! $booking->rentalDue()) {
+            throw new BookingActionRefused('The rental is not waiting for payment (already paid, or not confirmed), so there is no unpaid rental.');
+        }
+        if (! $booking->rental_payment_intent_id) {
+            return;
+        }
+
+        try {
+            $closed = $this->payments->cancelIntent($booking->rental_payment_intent_id);
+        } catch (Throwable $error) {
+            report($error);
+            throw new BookingActionRefused('Stripe did not answer about the online rental payment. Try again in a minute.');
+        }
+        if (! $closed) {
+            throw new BookingActionRefused('The customer has already paid the rental by card on the website. It is recorded within a minute; refresh the page.');
+        }
+        $booking->update(['rental_payment_intent_id' => null]);
+    }
+
     /** Takes a refused card off the Stripe customer and notes it on the booking for the panel. */
     private function refuseCard(Booking $booking, string $paymentMethodId, string $label, ?string $intentId): void
     {
@@ -339,6 +368,9 @@ class DepositHolds
         if ($amountUsd <= 0 || $amountUsd > $booking->deposit_usd) {
             throw new BookingActionRefused('Capture between $0.01 and $'.number_format($booking->deposit_usd).'. For more, use Extra charge.');
         }
+        if (in_array('unpaid_rental', $reasons, true)) {
+            $this->closeOnlineRentalPayment($booking);
+        }
 
         try {
             $this->gateway->captureHold($booking->hold_payment_intent_id, (int) round($amountUsd * 100));
@@ -379,6 +411,13 @@ class DepositHolds
         if ($amountUsd <= 0 || $amountUsd > $max) {
             throw new BookingActionRefused('Charge between $0.01 and $'.number_format($max).'.');
         }
+        if ($reason === 'unpaid_rental') {
+            $this->closeOnlineRentalPayment($booking);
+            $left = $booking->unpaidRentalUsd();
+            if ($amountUsd > $left) {
+                throw new BookingActionRefused('The unpaid rental is $'.number_format($left, 2).'. Charge that or less; anything else under its own reason.');
+            }
+        }
 
         $charge = $booking->charges()->create([
             'reason' => $reason,
@@ -403,6 +442,10 @@ class DepositHolds
 
         if (! $result->ok()) {
             throw new BookingActionRefused('The charge did not go through: '.$result->reason());
+        }
+        // The whole rental is now paid through the card.
+        if ($reason === 'unpaid_rental' && $booking->unpaidRentalUsd() <= 0) {
+            $booking->update(['rental_paid_at' => now(), 'rental_payment_intent_id' => null]);
         }
 
         if ($notifyCustomer) {

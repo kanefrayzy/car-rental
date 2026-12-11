@@ -17,6 +17,8 @@ class RentalPaymentController extends Controller
     public function store(Booking $booking, DepositGateway $gateway): JsonResponse
     {
         abort_unless($booking->rentalDue(), 409, 'This booking is not waiting for payment.');
+        // The owner charged (part of) it to the saved card: the rest is settled with us.
+        abort_if($booking->rentalChargedByOwner(), 409, 'Part of the rental was already charged to your card. Call us about the rest.');
 
         $intent = $gateway->createRentalIntent($booking);
 

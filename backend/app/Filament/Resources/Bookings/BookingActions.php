@@ -293,14 +293,24 @@ class BookingActions
                 Select::make('reason')
                     ->label('Reason')
                     ->options(collect(config('rental.charge_reasons'))->map(fn (array $reason) => $reason['label'])->all())
-                    ->required(),
+                    ->required()
+                    ->live()
+                    // "Unpaid rental" fills in what is left of the rental with tax; editable.
+                    ->afterStateUpdated(function (?string $state, Set $set, Booking $record) {
+                        if ($state === 'unpaid_rental') {
+                            $set('amount', $record->unpaidRentalUsd());
+                        }
+                    }),
                 TextInput::make('amount')
                     ->label('Amount')
                     ->prefix('$')
                     ->numeric()
                     ->required()
                     ->minValue(0.01)
-                    ->maxValue(fn (): int => config('rental.deposit.max_extra_charge_usd')),
+                    ->maxValue(fn (): int => config('rental.deposit.max_extra_charge_usd'))
+                    ->helperText(fn (Booking $record): ?string => $record->rentalDue()
+                        ? 'Unpaid rental with tax: $'.number_format($record->unpaidRentalUsd(), 2).'.'
+                        : null),
                 Textarea::make('note')
                     ->label('Details for the customer (optional)')
                     ->placeholder('For example: toll on the Verrazzano Bridge, Nov 14, $19.00 plus the $25 processing fee.')
