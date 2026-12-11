@@ -38,6 +38,11 @@ class UnconfiguredHoldGateway implements HoldGateway
         return null;
     }
 
+    public function detachCard(string $paymentMethodId): void
+    {
+        throw $this->off();
+    }
+
     public function releaseHold(string $intentId): void
     {
         throw $this->off();

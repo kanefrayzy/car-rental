@@ -11,6 +11,8 @@
 //                        the customer confirms it on the page, and it is on hold
 //   4000 0000 0000 0002  declined when saved: the page says so, no card is saved
 //   4000 0000 0000 9995  insufficient funds when saved: the same
+//   5105 1051 0510 5100  prepaid Mastercard: refused when saved and when finishing a hold
+//                        (2026-12-11); another card then goes through
 // Bookings near pick-up overlap each other, so each one is cancelled through `php artisan` in
 // --backend (which also releases its hold). Never point this at production.
 import { execFileSync } from "node:child_process";
@@ -220,6 +222,53 @@ try {
     check(`${label}: no card saved`, JSON.parse(holdState(target.id)).status === "pending_deposit");
     cancel(target.id);
   }
+  // 5. Prepaid cards are refused (owner, 2026-12-11): 5105 1051 0510 5100 is Stripe's prepaid
+  //    Mastercard. The card is not kept; another card in the same form goes through.
+  const prepaid = "5105105105105100";
+  const refusedText = "Prepaid cards aren't accepted. Please use a credit or debit card.";
+  const fifth = await book(nySlot(5 * 24 * 60), "delivered@resend.dev");
+  created.push(fifth.id);
+  await openCardStep(fifth);
+  await fillCard(page, prepaid);
+  await page.getByRole("checkbox", { name: /I authorize a \$500 hold/ }).check();
+  await page.getByRole("button", { name: "Save card" }).click();
+  await page.getByRole("alert").filter({ hasText: refusedText }).first().waitFor({ timeout: 30_000 });
+  check("a prepaid card is refused on the page", true);
+  const fifthState = JSON.parse(holdState(fifth.id));
+  check("a prepaid card is not saved", fifthState.status === "pending_deposit" && fifthState.card === null, JSON.stringify(fifthState));
+  await page.screenshot({ path: join(shots, "hold-prepaid-refused.png"), fullPage: true });
+  await page.reload();
+  await page.getByRole("alert").filter({ hasText: refusedText }).first().waitFor({ timeout: 20_000 });
+  check("after a reload the page still says why", true);
+  await fillCard(page, "4242424242424242");
+  await page.getByRole("checkbox", { name: /I authorize a \$500 hold/ }).check();
+  await page.getByRole("button", { name: "Save card" }).click();
+  await page.getByText(/^Card saved.*We place the \$500 hold on it/).waitFor({ timeout: 30_000 });
+  check("then a credit card is saved", JSON.parse(holdState(fifth.id)).status === "card_saved");
+  cancel(fifth.id);
+
+  // 6. A failed hold finished with a new prepaid card: refused, the form comes back, 4242 works.
+  const sixth = await book(nySlot(120), "delivered@resend.dev");
+  created.push(sixth.id);
+  await openCardStep(sixth);
+  await fillCard(page, "4000002760003184");
+  await page.getByRole("checkbox", { name: /I authorize a \$500 hold/ }).check();
+  await page.getByRole("button", { name: "Save card" }).click();
+  check("3D Secure opens for 4000 0027 6000 3184 (prepaid run)", await completeThreeDs(page));
+  await savedOnPage();
+  await page.reload();
+  await page.getByText("Action needed: confirm the hold").waitFor({ timeout: 20_000 });
+  await fillCard(page, prepaid);
+  await page.getByRole("button", { name: "Confirm the $500 hold" }).click();
+  await page.getByRole("alert").filter({ hasText: refusedText }).first().waitFor({ timeout: 30_000 });
+  const sixthState = JSON.parse(holdState(sixth.id));
+  check("a prepaid card cannot finish a failed hold", sixthState.hold === "failed" && sixthState.card === "Visa •••• 3184", JSON.stringify(sixthState));
+  await fillCard(page, "4242424242424242");
+  await page.getByRole("button", { name: "Confirm the $500 hold" }).click();
+  await page.getByText("$500 is on hold on your card", { exact: false }).waitFor({ timeout: 30_000 });
+  check("then another card puts the hold on", JSON.parse(holdState(sixth.id)).hold === "on_hold");
+  cancel(sixth.id);
+
   check("no page errors", errors.length === 0, errors.join(" | "));
 } finally {
   for (const id of created) {

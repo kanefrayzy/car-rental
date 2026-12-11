@@ -9,7 +9,7 @@ import { CheckIcon } from "@/components/ui/icons";
 import { site } from "@/config/site";
 import { depositCopy, usd } from "@/config/terms";
 import { trackOnce } from "@/lib/analytics";
-import { ApiError, createDepositIntent, createRentalPaymentIntent, resumeDepositHold, startCardSetup } from "@/lib/api";
+import { ApiError, checkCard, createDepositIntent, createRentalPaymentIntent, resumeDepositHold, startCardSetup } from "@/lib/api";
 import { useResetOnLeave } from "@/lib/useResetOnLeave";
 
 // Publishable key, compiled in at build time. Without it (or without Stripe on the API) the
@@ -33,8 +33,24 @@ type DepositPaymentProps = {
   kind?: PaymentKind;
   /** The booking's car, for analytics (2026-12-01). */
   carSlug?: string;
+  /** Why the last card was refused (prepaid), from the booking page, shown above the form. */
+  refusal?: string | null;
   onPaid?: () => void;
 };
+
+/**
+ * After the card step: the API checks the card (prepaid cards are refused since 2026-12-11) and
+ * answers 422 with the reason. Any other failure is not a refusal: the booking page shows the
+ * real state when it reloads.
+ */
+async function cardRefusal(bookingId: string): Promise<string | null> {
+  try {
+    await checkCard(bookingId);
+    return null;
+  } catch (error) {
+    return error instanceof ApiError && error.status === 422 ? error.message : null;
+  }
+}
 
 // The site's tokens: brand-deep, ink, danger, and the button radius.
 const appearance = {
@@ -57,13 +73,17 @@ const paymentParams = (kind: PaymentKind) =>
  * payment or the card setup; Stripe (its webhook, or the API asking it) records the outcome,
  * never this form.
  */
-export function DepositPayment({ bookingId, amountUsd, kind = "deposit", carSlug, onPaid }: DepositPaymentProps) {
+export function DepositPayment({ bookingId, amountUsd, kind = "deposit", carSlug, refusal: refusalOnLoad, onPaid }: DepositPaymentProps) {
   // The card is saved through a deferred SetupIntent: the form shows first, and the API creates
   // the setup only once the customer has ticked the hold agreement and pressed the button.
   const deferred = kind === "card";
   const [clientSecret, setClientSecret] = useState<string | null | undefined>(STRIPE_KEY ? (deferred ? "" : undefined) : null);
   const [problem, setProblem] = useState("");
   const [paid, setPaid] = useState(false);
+  // A refused card (prepaid): the reason stays above the form until another card goes through.
+  const [refusal, setRefusal] = useState(refusalOnLoad ?? "");
+  // A refused card on a hold cancels that payment: a new one is asked for (see below).
+  const [attempt, setAttempt] = useState(0);
 
   // booking_payment_view: the payment step is on screen, once per booking and kind in a session.
   useEffect(() => {
@@ -83,7 +103,7 @@ export function DepositPayment({ bookingId, amountUsd, kind = "deposit", carSlug
     return () => {
       current = false;
     };
-  }, [bookingId, kind, deferred]);
+  }, [bookingId, kind, deferred, attempt]);
 
   if (paid) {
     return (
@@ -119,33 +139,52 @@ export function DepositPayment({ bookingId, amountUsd, kind = "deposit", carSlug
     return <p className="text-sm text-muted">Loading the secure payment form…</p>;
   }
 
+  const refused = (message: string) => {
+    setRefusal(message);
+    if (deferred) return;
+    // The hold's payment was cancelled with the refused card: load the new attempt's form.
+    setClientSecret(undefined);
+    setAttempt((count) => count + 1);
+  };
+
   const done = () => {
+    setRefusal("");
     setPaid(true);
     trackPayment(bookingId, kind, amountUsd, carSlug);
     onPaid?.();
   };
 
   return (
-    <Elements
-      stripe={getStripe()}
-      options={
-        deferred
-          ? // No intent yet: Stripe needs to know it is a card saved for later, without the customer.
-            { mode: "setup", currency: "usd", setupFutureUsage: "off_session", locale: "en", appearance }
-          : { clientSecret: clientSecret as string, locale: "en", appearance }
-      }
-    >
-      {deferred ? (
-        <SaveCardForm bookingId={bookingId} amountUsd={amountUsd} onSaved={done} />
-      ) : (
-        <PayForm
-          kind={kind}
-          label={kind === "rental" ? `Pay ${usd(amountUsd)}` : kind === "hold" ? `Confirm the ${usd(amountUsd)} hold` : `Pay ${usd(amountUsd)} deposit`}
-          note={kind === "hold" ? "Nothing is charged. You can use another card." : undefined}
-          onPaid={done}
-        />
+    <>
+      {refusal && (
+        <p role="alert" className="mb-4 text-sm font-medium text-danger">
+          {refusal}
+        </p>
       )}
-    </Elements>
+      <Elements
+        key={clientSecret}
+        stripe={getStripe()}
+        options={
+          deferred
+            ? // No intent yet: Stripe needs to know it is a card saved for later, without the customer.
+              { mode: "setup", currency: "usd", setupFutureUsage: "off_session", locale: "en", appearance }
+            : { clientSecret: clientSecret as string, locale: "en", appearance }
+        }
+      >
+        {deferred ? (
+          <SaveCardForm bookingId={bookingId} amountUsd={amountUsd} onSaved={done} onRefused={refused} />
+        ) : (
+          <PayForm
+            bookingId={bookingId}
+            kind={kind}
+            label={kind === "rental" ? `Pay ${usd(amountUsd)}` : kind === "hold" ? `Confirm the ${usd(amountUsd)} hold` : `Pay ${usd(amountUsd)} deposit`}
+            note={kind === "hold" ? "Nothing is charged. You can use another card." : undefined}
+            onPaid={done}
+            onRefused={refused}
+          />
+        )}
+      </Elements>
+    </>
   );
 }
 
@@ -170,7 +209,21 @@ const returnUrl = (kind: PaymentKind) => {
   return url.toString();
 };
 
-function PayForm({ label, kind, note, onPaid }: { label: string; kind: PaymentKind; note?: string; onPaid: () => void }) {
+function PayForm({
+  bookingId,
+  label,
+  kind,
+  note,
+  onPaid,
+  onRefused,
+}: {
+  bookingId: string;
+  label: string;
+  kind: PaymentKind;
+  note?: string;
+  onPaid: () => void;
+  onRefused: (message: string) => void;
+}) {
   const stripe = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
@@ -191,6 +244,7 @@ function PayForm({ label, kind, note, onPaid }: { label: string; kind: PaymentKi
     setError("");
 
     let result: PaymentIntentResult;
+    let refusal: string | null = null;
     try {
       // The API only offers payment methods that need no redirect, so this resolves here.
       result = await stripe.confirmPayment({
@@ -200,6 +254,8 @@ function PayForm({ label, kind, note, onPaid }: { label: string; kind: PaymentKi
         // redirect_status and this `paid`, which BookingTracker counts.
         confirmParams: { return_url: returnUrl(kind) },
       });
+      // A hold finished with a new card: the API refuses a prepaid one.
+      if (kind === "hold" && !result.error) refusal = await cardRefusal(bookingId);
     } catch {
       setError(`The payment didn’t go through. Try again or call ${site.phone.display}.`);
       return;
@@ -210,6 +266,10 @@ function PayForm({ label, kind, note, onPaid }: { label: string; kind: PaymentKi
 
     if (result.error) {
       setError(result.error.message ?? "The payment didn’t go through. Try another card.");
+      return;
+    }
+    if (refusal) {
+      onRefused(refusal);
       return;
     }
     if (["succeeded", "processing", "requires_capture"].includes(result.paymentIntent.status)) onPaid();
@@ -238,7 +298,17 @@ function PayForm({ label, kind, note, onPaid }: { label: string; kind: PaymentKi
  * The card for the deposit hold: the agreement checkbox, the card, and "Save card". Nothing is
  * charged; the API creates the SetupIntent only after the box is ticked, and records the time.
  */
-function SaveCardForm({ bookingId, amountUsd, onSaved }: { bookingId: string; amountUsd: number; onSaved: () => void }) {
+function SaveCardForm({
+  bookingId,
+  amountUsd,
+  onSaved,
+  onRefused,
+}: {
+  bookingId: string;
+  amountUsd: number;
+  onSaved: () => void;
+  onRefused: (message: string) => void;
+}) {
   const stripe = useStripe();
   const elements = useElements();
   const [agreed, setAgreed] = useState(false);
@@ -268,6 +338,7 @@ function SaveCardForm({ bookingId, amountUsd, onSaved }: { bookingId: string; am
     setError("");
 
     let result: SetupIntentResult | undefined;
+    let refusal: string | null = null;
     try {
       // Card details first, so a typo shows before anything is created.
       const { error: invalid } = await elements.submit();
@@ -286,6 +357,8 @@ function SaveCardForm({ bookingId, amountUsd, onSaved }: { bookingId: string; am
         redirect: "if_required",
         confirmParams: { return_url: returnUrl("card") },
       });
+      // Saved with Stripe: the API refuses a prepaid card (it is then not kept).
+      if (!result.error) refusal = await cardRefusal(bookingId);
     } catch (failure) {
       setError(failure instanceof ApiError ? failure.message : `We couldn’t save your card. Try again or call ${site.phone.display}.`);
       return;
@@ -296,6 +369,10 @@ function SaveCardForm({ bookingId, amountUsd, onSaved }: { bookingId: string; am
 
     if (result?.error) {
       setError(result.error.message ?? "Your card wasn’t accepted. Try another card.");
+      return;
+    }
+    if (refusal) {
+      onRefused(refusal);
       return;
     }
     if (result && ["succeeded", "processing"].includes(result.setupIntent.status)) onSaved();

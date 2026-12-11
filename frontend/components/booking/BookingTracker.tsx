@@ -106,6 +106,8 @@ export function BookingTracker() {
   // Counted once the booking is loaded, with the amount.
   useEffect(() => {
     if (!details || !link || !returnedPayment) return;
+    // Back from a bank check with a card the API then refused (prepaid): nothing to count.
+    if ((returnedPayment === "card" || returnedPayment === "hold") && details.cardRefusal) return;
     trackPayment(link.bookingId, returnedPayment, returnedPayment === "rental" ? details.rentalTotalUsd : details.depositUsd, details.carSlug);
   }, [details, link, returnedPayment]);
 
@@ -270,6 +272,7 @@ export function BookingTracker() {
                       carSlug={details.carSlug}
                       amountUsd={details.depositUsd}
                       kind={holdAction ? "hold" : "card"}
+                      refusal={details.cardRefusal}
                       onPaid={() => paidNow(holdAction ? "hold" : "card")}
                     />
                   </div>

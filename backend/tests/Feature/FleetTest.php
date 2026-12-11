@@ -226,7 +226,8 @@ class FleetTest extends TestCase
     {
         // The database as production has it before 2026-12-01: one car, its bookings, and the
         // deposit on the Settings page.
-        Artisan::call('migrate:rollback', ['--step' => 1]);
+        // Only the fleet migration, whatever came after it.
+        Artisan::call('migrate:rollback', ['--path' => 'database/migrations/2026_12_01_000001_add_fleet_fields_to_cars_table.php']);
         DB::table('bookings')->delete();
         DB::table('cars')->delete();
         $carId = DB::table('cars')->insertGetId([
@@ -467,6 +468,8 @@ class FleetTest extends TestCase
             {
                 return null;
             }
+
+            public function detachCard(string $paymentMethodId): void {}
 
             public function releaseHold(string $intentId): void {}
 

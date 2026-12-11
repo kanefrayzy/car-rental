@@ -79,6 +79,11 @@ class DepositHoldTest extends TestCase
 
             public ?string $chargeFailure = null;
 
+            /** The saved card's funding; "prepaid" makes it a card we refuse. */
+            public ?string $funding = 'credit';
+
+            public array $detached = [];
+
             public function enabled(): bool
             {
                 return true;
@@ -91,7 +96,7 @@ class DepositHoldTest extends TestCase
 
             public function savedCard(string $setupIntentId): ?SavedCard
             {
-                return $this->cardReady ? new SavedCard('pm_visa', 'Visa •••• 4242') : null;
+                return $this->cardReady ? new SavedCard('pm_visa', 'Visa •••• 4242', $this->funding) : null;
             }
 
             public function placeHold(Booking $booking, int $cents, string $key): HoldResult
@@ -110,6 +115,11 @@ class DepositHoldTest extends TestCase
             public function resumeHold(string $intentId): ?string
             {
                 return "{$intentId}_secret";
+            }
+
+            public function detachCard(string $paymentMethodId): void
+            {
+                $this->detached[] = $paymentMethodId;
             }
 
             public function releaseHold(string $intentId): void
@@ -267,6 +277,84 @@ class DepositHoldTest extends TestCase
             ->assertJsonPath('holdStatus', 'scheduled')
             ->assertJsonPath('cardLabel', 'Visa •••• 4242')
             ->assertJsonPath('holdAt', CarbonImmutable::parse('2026-11-13 10:00', 'America/New_York')->toIso8601String());
+    }
+
+    // Prepaid cards (owner, 2026-12-11) -------------------------------------------------------
+
+    public function test_a_prepaid_card_is_refused_detached_and_not_saved(): void
+    {
+        $booking = $this->request(attributes: ['stripe_setup_intent_id' => 'seti_1', 'stripe_customer_id' => 'cus_1']);
+        $this->gateway->funding = 'prepaid';
+
+        // The webhook first, then the page's check: one refusal, one detach.
+        $this->stripeEvent('setup_intent.succeeded', 'seti_1', 'setup_intent')->assertOk();
+        $this->postJson("/api/bookings/{$booking->public_id}/card/check")
+            ->assertUnprocessable()
+            ->assertJsonPath('message', "Prepaid cards aren't accepted. Please use a credit or debit card.");
+
+        $booking->refresh();
+        $this->assertNull($booking->card_saved_at);
+        $this->assertNull($booking->stripe_payment_method_id);
+        $this->assertSame(BookingStatus::PendingDeposit, $booking->status);
+        $this->assertNull($booking->hold_status);
+        $this->assertSame(['pm_visa'], $this->gateway->detached);
+        $this->assertSame('Prepaid Visa •••• 4242 refused', $booking->card_refusal);
+
+        $link = $booking->pageLink();
+        $page = "/api/bookings/{$booking->public_id}/upload?expires={$link['expires']}&signature={$link['signature']}";
+        $this->getJson($page)->assertOk()
+            ->assertJsonPath('awaitingCard', true)
+            ->assertJsonPath('cardRefusal', DepositHolds::PREPAID_REFUSED);
+        $this->admin($booking)->assertSee('Prepaid Visa •••• 4242 refused');
+
+        // A new setup with a credit card goes through, and the refusal is gone from the page.
+        $this->gateway->funding = 'credit';
+        $booking->update(['stripe_setup_intent_id' => 'seti_2']);
+        $this->postJson("/api/bookings/{$booking->public_id}/card/check")->assertOk()->assertJsonPath('cardSaved', true);
+        $this->assertSame(BookingStatus::CardSaved, $booking->refresh()->status);
+        $this->getJson($page)->assertOk()->assertJsonPath('cardRefusal', null);
+        $this->assertSame(['pm_visa'], $this->gateway->detached);
+    }
+
+    public function test_a_failed_hold_cannot_be_finished_with_a_new_prepaid_card(): void
+    {
+        $booking = $this->withCard('2026-11-12 10:00', attributes: [
+            'hold_status' => HoldStatus::Failed,
+            'hold_pending_intent_id' => 'pi_failed',
+            'hold_failed_at' => now(),
+            'hold_failure' => 'The bank wants the customer to confirm the hold (3D Secure).',
+        ]);
+        $this->gateway->states['pi_failed'] = new HoldResult('held', 'pi_failed', now()->addDays(7)->toImmutable(), paymentMethodId: 'pm_prepaid', cardLabel: 'Visa •••• 5100', cardFunding: 'prepaid');
+        // The saved card is tried again and still needs the customer.
+        $this->gateway->nextHolds = [new HoldResult('failed', 'pi_retry', failureCode: 'authentication_required')];
+
+        $this->postJson("/api/bookings/{$booking->public_id}/card/check")
+            ->assertUnprocessable()->assertJsonPath('message', DepositHolds::PREPAID_REFUSED);
+
+        $booking->refresh();
+        $this->assertSame(['pi_failed'], $this->gateway->released);
+        $this->assertSame(['pm_prepaid'], $this->gateway->detached);
+        $this->assertSame('pm_visa', $booking->stripe_payment_method_id);
+        $this->assertSame(HoldStatus::Failed, $booking->hold_status);
+        $this->assertSame('pi_retry', $booking->hold_pending_intent_id);
+        Mail::assertNotSent(DepositHoldFailed::class);
+
+        // Finished again with a credit card: on hold with that card.
+        $this->gateway->states['pi_retry'] = new HoldResult('held', 'pi_retry', now()->addDays(7)->toImmutable(), paymentMethodId: 'pm_mc', cardLabel: 'Mastercard •••• 4444', cardFunding: 'credit');
+        $this->postJson("/api/bookings/{$booking->public_id}/card/check")->assertOk()->assertJsonPath('holdStatus', 'on_hold');
+        $this->assertSame('pm_mc', $booking->refresh()->stripe_payment_method_id);
+    }
+
+    public function test_a_card_saved_before_the_rule_keeps_its_hold_even_if_prepaid(): void
+    {
+        // Booking #31 and the like: their saved card is never checked again.
+        $booking = $this->withCard('2026-11-12 10:00');
+        $this->gateway->funding = 'prepaid';
+
+        $this->scheduler();
+
+        $this->assertSame(HoldStatus::OnHold, $booking->refresh()->hold_status);
+        $this->assertSame([], $this->gateway->detached);
     }
 
     // Placing the hold ------------------------------------------------------------------------

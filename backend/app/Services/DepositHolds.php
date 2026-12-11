@@ -41,6 +41,9 @@ use Throwable;
  */
 class DepositHolds
 {
+    /** What the customer reads when a prepaid card is refused (owner, 2026-12-11). */
+    public const PREPAID_REFUSED = "Prepaid cards aren't accepted. Please use a credit or debit card.";
+
     public function __construct(
         private HoldGateway $gateway,
         private AvailabilityService $availability,
@@ -76,6 +79,13 @@ class DepositHolds
     public function cardSaved(Booking $booking, SavedCard $card): Booking
     {
         if ($booking->card_saved_at !== null) {
+            return $booking;
+        }
+        // No prepaid cards for the hold (owner, 2026-12-11): the card is taken off the Stripe
+        // customer and not saved; the customer is asked for a credit or debit card.
+        if ($card->funding === 'prepaid') {
+            $this->refuseCard($booking, $card->paymentMethodId, $card->label, $booking->stripe_setup_intent_id);
+
             return $booking;
         }
 
@@ -118,6 +128,10 @@ class DepositHolds
     public function syncCard(Booking $booking): void
     {
         if (! $booking->usesHold() || $booking->card_saved_at !== null || ! $booking->stripe_setup_intent_id || ! $this->enabled()) {
+            return;
+        }
+        // That setup ended with a refused card; the customer starts a new one to try again.
+        if ($booking->card_refused_intent_id === $booking->stripe_setup_intent_id) {
             return;
         }
 
@@ -179,9 +193,69 @@ class DepositHolds
         }
 
         $result = $this->gateway->holdState($intentId);
-        if ($result->status === 'held') {
-            $this->recordHold($booking, $result);
+        if ($result->status !== 'held') {
+            return;
         }
+        // Finished with a new prepaid card: that authorisation goes back and the card is not kept.
+        if ($result->cardFunding === 'prepaid' && $result->paymentMethodId && $result->paymentMethodId !== $booking->stripe_payment_method_id) {
+            $this->refuseHoldCard($booking, $result);
+
+            return;
+        }
+        $this->recordHold($booking, $result);
+    }
+
+    /**
+     * After the customer's card step on the booking page: asks Stripe now (as the page does),
+     * then says whether the card was refused. Null when it was not.
+     */
+    public function checkCard(Booking $booking): ?string
+    {
+        $this->syncCard($booking);
+        $this->syncPendingHold($booking);
+
+        return $this->cardRefusalMessage($booking->refresh());
+    }
+
+    /** The refusal the customer still has to act on (a new card), for their booking page. */
+    public function cardRefusalMessage(Booking $booking): ?string
+    {
+        if ($booking->card_refused_at === null || ! $booking->isOpen()) {
+            return null;
+        }
+        if ($booking->card_saved_at === null) {
+            return $booking->card_refused_intent_id === $booking->stripe_setup_intent_id ? self::PREPAID_REFUSED : null;
+        }
+
+        return $booking->hold_status === HoldStatus::Failed && $booking->hold_pending_intent_id !== null
+            && $booking->hold_failed_at !== null && $booking->card_refused_at->gte($booking->hold_failed_at)
+            ? self::PREPAID_REFUSED
+            : null;
+    }
+
+    /** Takes a refused card off the Stripe customer and notes it on the booking for the panel. */
+    private function refuseCard(Booking $booking, string $paymentMethodId, string $label, ?string $intentId): void
+    {
+        rescue(fn () => $this->gateway->detachCard($paymentMethodId));
+        $booking->update([
+            'card_refused_at' => now(),
+            'card_refusal' => mb_substr("Prepaid {$label} refused", 0, 120),
+            'card_refused_intent_id' => $intentId,
+        ]);
+    }
+
+    /**
+     * A failed hold finished with a prepaid card: the authorisation is cancelled and the card
+     * detached. The saved card is tried again; if the bank still wants the customer, the page
+     * offers a new attempt with another card.
+     */
+    private function refuseHoldCard(Booking $booking, HoldResult $result): void
+    {
+        rescue(fn () => $this->gateway->releaseHold($result->intentId));
+        $booking->update(['hold_pending_intent_id' => null]);
+        $this->safely(fn () => $this->placeHold($booking->refresh(), notifyOnFailure: false));
+        // After the new attempt, so the page shows the refusal next to the new failed hold.
+        $this->refuseCard($booking->refresh(), $result->paymentMethodId, $result->cardLabel ?? 'card', $result->intentId);
     }
 
     /** The booking page asks after the customer finished a failed hold. */

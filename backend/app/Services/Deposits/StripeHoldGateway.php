@@ -81,7 +81,7 @@ class StripeHoldGateway implements HoldGateway
             return null;
         }
 
-        return new SavedCard($intent->payment_method->id, $this->label($intent->payment_method));
+        return new SavedCard($intent->payment_method->id, $this->label($intent->payment_method), $intent->payment_method->card->funding ?? null);
     }
 
     public function placeHold(Booking $booking, int $cents, string $key): HoldResult
@@ -133,6 +133,11 @@ class StripeHoldGateway implements HoldGateway
         }
 
         return $intent->client_secret;
+    }
+
+    public function detachCard(string $paymentMethodId): void
+    {
+        $this->stripe->paymentMethods->detach($paymentMethodId);
     }
 
     public function releaseHold(string $intentId): void
@@ -193,6 +198,7 @@ class StripeHoldGateway implements HoldGateway
             'intentId' => $intent->id,
             'paymentMethodId' => $method?->id ?? (is_string($intent->payment_method) ? $intent->payment_method : null),
             'cardLabel' => $method ? $this->label($method) : null,
+            'cardFunding' => $method?->card?->funding ?? null,
         ];
 
         $fields = match ($intent->status) {

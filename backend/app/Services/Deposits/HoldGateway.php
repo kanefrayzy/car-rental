@@ -40,6 +40,9 @@ interface HoldGateway
      */
     public function resumeHold(string $intentId): ?string;
 
+    /** Take a card off the Stripe customer, so it is never charged (a refused prepaid card). */
+    public function detachCard(string $paymentMethodId): void;
+
     /** Cancel an authorisation: the money is free again on the customer's card. */
     public function releaseHold(string $intentId): void;
 

@@ -146,6 +146,8 @@ export type BookingDetails = {
   holdCaptureReason: string | null;
   /** The bank did not approve the hold off session; the customer can finish it on the page. */
   holdActionNeeded: boolean;
+  /** Why the last card was refused (prepaid cards, since 2026-12-11), while a new one is needed. */
+  cardRefusal: string | null;
   /** The rental itself (price plus tax), asked for once the owner confirms. */
   rentalTotalUsd: number;
   rentalDue: boolean;
@@ -392,6 +394,7 @@ function mockBookingDetails(link: BookingLink): BookingDetails {
     holdCapturedUsd: null,
     holdCaptureReason: null,
     holdActionNeeded: false,
+    cardRefusal: null,
     rentalTotalUsd: Math.round((rentalUsd + taxUsd) * 100) / 100,
     rentalDue: false,
     rentalPaid: false,
@@ -531,6 +534,17 @@ export async function resumeDepositHold(bookingId: string): Promise<DepositInten
     return { bookingId, amountUsd: depositDefaults.amountUsd, clientSecret: null };
   }
   return postJson(`/bookings/${encodeURIComponent(bookingId)}/hold`, undefined, { timeoutMs: 15_000 });
+}
+
+// POST /api/bookings/{id}/card/check: right after the card step (a saved card or a finished
+// hold), whether the card was refused. Prepaid cards are not accepted (owner, 2026-12-11): the
+// API then answers 422 with the reason, thrown here as an ApiError with status 422.
+export async function checkCard(bookingId: string): Promise<{ cardSaved: boolean; holdStatus: string | null }> {
+  if (!usesRealApi) {
+    await delay();
+    return { cardSaved: true, holdStatus: null };
+  }
+  return postJson(`/bookings/${encodeURIComponent(bookingId)}/card/check`, undefined, { timeoutMs: 15_000 });
 }
 
 export type ContactRequest = {

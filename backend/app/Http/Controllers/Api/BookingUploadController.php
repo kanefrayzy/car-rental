@@ -159,6 +159,8 @@ class BookingUploadController extends Controller
             'holdCaptureReason' => $booking->hold_capture_reason,
             // A failed hold the customer can finish on the page.
             'holdActionNeeded' => $booking->hold_status === HoldStatus::Failed && $booking->hold_pending_intent_id !== null && $booking->isOpen(),
+            // The last card was refused (prepaid, 2026-12-11): shown above the card form.
+            'cardRefusal' => app(DepositHolds::class)->cardRefusalMessage($booking),
             // ...and the rental itself once the owner has confirmed.
             'rentalTotalUsd' => $booking->totalWithTax(),
             'rentalDue' => $booking->rentalDue(),

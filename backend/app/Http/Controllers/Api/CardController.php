@@ -47,6 +47,19 @@ class CardController extends Controller
         ]);
     }
 
+    /**
+     * Right after the card step on the page (a saved card, or a finished hold): 422 with the
+     * reason when the card was refused (prepaid, owner 2026-12-11), so the page asks for another.
+     */
+    public function check(Booking $booking, DepositHolds $holds): JsonResponse
+    {
+        if ($message = $holds->enabled() ? $holds->checkCard($booking) : null) {
+            return response()->json(['message' => $message, 'errors' => ['card' => [$message]]], 422);
+        }
+
+        return response()->json(['cardSaved' => $booking->card_saved_at !== null, 'holdStatus' => $booking->hold_status?->value]);
+    }
+
     /** Finish a hold that failed off session: confirm it with the bank, or use another card. */
     public function resume(Booking $booking, DepositHolds $holds): JsonResponse
     {

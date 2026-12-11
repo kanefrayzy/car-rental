@@ -33,6 +33,8 @@ Route::middleware('throttle:api')->group(function () {
     // The deposit hold: save the card (with the agreement), or finish a hold the bank refused.
     Route::post('bookings/{booking}/card', [CardController::class, 'store']);
     Route::post('bookings/{booking}/hold', [CardController::class, 'resume']);
+    // After either: was the card refused (prepaid)?
+    Route::post('bookings/{booking}/card/check', [CardController::class, 'check']);
 
     // The customer's document upload, through the signed link in their email. GET and POST
     // share one path, so one signature covers both.

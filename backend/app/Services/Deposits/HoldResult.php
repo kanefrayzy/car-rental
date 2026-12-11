@@ -21,6 +21,8 @@ final readonly class HoldResult
         public ?string $failureMessage = null,
         public ?string $paymentMethodId = null,
         public ?string $cardLabel = null,
+        // The card's funding (credit, debit, prepaid, unknown), when Stripe sent the card.
+        public ?string $cardFunding = null,
     ) {}
 
     public function ok(): bool

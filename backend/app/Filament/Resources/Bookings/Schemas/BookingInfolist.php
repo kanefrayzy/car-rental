@@ -188,6 +188,9 @@ class BookingInfolist
             .' $'.number_format($charge->amount_usd, 2).' for '.$charge->reasonLabel().' on '.$at($charge->created_at)
             .($charge->failure ? " ({$charge->failure})" : ''));
 
-        return trim($state.($charges->isNotEmpty() ? ' Extra: '.$charges->join('; ').'.' : ''));
+        // The last card refused for being prepaid (2026-12-11): taken off the customer in Stripe.
+        $refused = $record->card_refused_at ? " {$record->card_refusal} on {$at($record->card_refused_at)}." : '';
+
+        return trim($state.($charges->isNotEmpty() ? ' Extra: '.$charges->join('; ').'.' : '').$refused);
     }
 }
